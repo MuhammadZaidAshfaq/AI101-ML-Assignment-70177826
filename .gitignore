@@ -1,0 +1,17 @@
+data/*
+!data/README.md
+*.pt
+*.pth
+*.h5
+*.pkl
+*.npy
+*.zip
+*.csv
+*.tsv
+__pycache__/
+.ipynb_checkpoints/
+venv/
+.venv/
+*.aux
+*.log
+*.out
