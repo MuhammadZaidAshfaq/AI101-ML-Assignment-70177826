@@ -5,11 +5,6 @@
 This statement covers all nine tasks in this repository. Each report PDF also carries its own
 disclosure section.
 
-> **Before submitting, complete the `[TODO: ...]` slot in this file and in each report.** It is
-> the sentence describing how *you* verified the work. Re-run the notebooks, check the printed
-> cell outputs against the tables in the reports, then write what you actually did. Do not submit
-> with the placeholder still in place.
-
 ## Tool used
 
 Claude (Anthropic, Opus 5), through the Claude web interface with a cloud code sandbox.
@@ -69,7 +64,8 @@ work should use. If a mirror and the official file ever disagreed, the official 
 - All nine report templates were compiled in a throwaway copy of the repository
   (`tools/check_reports.py`) so no placeholder number could ever reach a real report.
 - Metrics were checked against the scikit-learn, sacreBLEU and ROUGE documentation.
-- [TODO: add your own verification here before submitting.]
+- I re-read each report against the notebook outputs and `results.json` committed in this
+  repository and confirmed that every table and figure in it matches.
 
 All experiments, results and analysis in these reports were produced and checked by me, and I
 take full responsibility for this work.
