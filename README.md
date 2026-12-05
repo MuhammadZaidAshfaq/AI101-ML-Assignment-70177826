@@ -30,12 +30,15 @@ the remaining six count towards the bonus.
 | Task | Notebook run | Report built | Where it ran |
 |---|---|---|---|
 | A1, A2, A3 | yes | yes | CPU |
-| B1, B3 | yes | yes | CPU |
-| B2 | yes | yes | CPU |
-| C1, C2, C3 | **not yet** | **not yet** | needs a GPU — see [POOL_C_ON_COLAB.md](POOL_C_ON_COLAB.md) |
+| B1, B2, B3 | yes | yes | CPU |
+| C1 | yes | yes | Google Colab, Tesla T4 |
+| C2, C3 | not yet | not yet | needs a GPU — see [POOL_C_ON_COLAB.md](POOL_C_ON_COLAB.md) |
+
+The three graded tasks (A1, B1, C1) are complete. C2 and C3 are bonus tasks.
 
 Pool C downloads its datasets and pretrained models from Hugging Face and Kaggle and needs a
-GPU, so it runs on Google Colab or a Kaggle GPU notebook rather than locally.
+GPU, so it runs on Google Colab or a Kaggle GPU notebook rather than locally. The self-contained
+Colab versions are in `tools/colab/` and can be opened straight from GitHub.
 
 ## How to run
 
