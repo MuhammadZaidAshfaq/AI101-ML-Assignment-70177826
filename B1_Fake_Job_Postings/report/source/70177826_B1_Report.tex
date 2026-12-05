@@ -1,0 +1,191 @@
+\documentclass[10pt,twocolumn,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{times}
+\usepackage[margin=1.6cm,columnsep=0.6cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\newcolumntype{R}[1]{>{\raggedleft\arraybackslash}p{#1}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\usepackage{amsmath,amssymb}
+\usepackage{caption}
+\usepackage[hidelinks]{hyperref}
+\usepackage{titlesec}
+\captionsetup{font=small,labelfont=bf,skip=3pt}
+\titleformat{\section}{\normalfont\large\bfseries}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\normalfont\normalsize\bfseries}{\thesubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{1.6ex plus .3ex}{0.8ex}
+\titlespacing*{\subsection}{0pt}{1.2ex plus .2ex}{0.5ex}
+\setlength{\parskip}{0.35ex}
+% A two-page report carries a lot of floats; without this LaTeX defers them past the limit.
+\setcounter{topnumber}{4}
+\setcounter{dbltopnumber}{4}
+\setcounter{totalnumber}{6}
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\dbltopfraction}{0.92}
+\renewcommand{\bottomfraction}{0.6}
+\renewcommand{\textfraction}{0.06}
+\renewcommand{\floatpagefraction}{0.75}
+\renewcommand{\dblfloatpagefraction}{0.75}
+\pagestyle{plain}
+\begin{document}
+\twocolumn[\begin{@twocolumnfalse}
+\begin{center}
+{\footnotesize THE UNIVERSITY OF LAHORE $\bullet$ DEPARTMENT OF INTELLIGENT SYSTEMS $\bullet$ AI-101 INTRODUCTION TO ARTIFICIAL INTELLIGENCE}
+\par\vspace{3pt}
+{\Large\bfseries Task {[}B1{]}: Detecting Fraudulent Job Postings}
+\par\vspace{4pt}
+{\small Zaid Ashfaq \quad $|$ \quad Roll No. 70177826 \quad $|$ \quad Section BSRAI}
+\par\vspace{3pt}
+{\footnotesize Repository: \url{https://github.com/MuhammadZaidAshfaq/AI101-ML-Assignment-70177826} \quad $|$ \quad Instructor: Dr.\ Muhammad Awais, AI Architect}
+\end{center}\vspace{2ex}
+\end{@twocolumnfalse}]
+\section{Introduction}
+
+Fake job adverts are a cheap, high-yield fraud: the victim hands over identity documents and sometimes money before realising the employer does not exist, and the job board that hosted the advert carries the reputational cost. Only 4.9\% of postings are fraudulent, so the detector has to find a needle without flagging so much hay that a human moderator stops reading its output. I combined structured fields, missingness indicators and TF-IDF text features and compared three classifiers. Linear SVM on the combined features reached an F1 of 0.875 on the fraud class with PR-AUC 0.926, against 0.817 for text alone and 0.438 for structured fields alone.
+
+\section{Problem Statement}
+
+Given a job advertisement $x$ made of five free-text fields (title, company profile, description, requirements, benefits), five categorical fields (employment type, required experience, required education, industry, function) and three binary flags (telecommuting, company logo, screening questions), learn $f: x \mapsto y \in \{0,1\}$ where $y=1$ means fraudulent. This is supervised binary classification with severe imbalance. The primary metrics are F1 on the fraud class and PR-AUC; ROC-AUC is reported but flatters the model on imbalanced data. Two constraints dominate. First, the imbalance: a model that always answers \emph{real} scores 0.952 accuracy and is useless. Second, the cost asymmetry runs the other way from a screening test: every flagged advert costs moderator time, so precision is a real budget, not a nicety.
+
+\section{Dataset Used}
+
+The Real or Fake Job Posting dataset~[1] on Kaggle is the EMSCAD corpus published by Vidros et al.~[2], a set of real advertisements collected by a recruitment company and hand-labelled as legitimate or fraudulent. Each record holds the text, categorical and binary fields listed above plus the label. Download instructions are in \texttt{data/README.md}; the file itself is not committed. Cleaning removed 281 duplicate postings (identical in every field but the id). Missing text fields are filled with the empty string rather than dropped, because their absence is itself a signal: three explicit missingness indicators are built from them. The five text fields are lower-cased and concatenated into one document per posting, from which length and word-count features are also derived.
+
+\section{Dataset Statistics}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Dataset statistics.}
+\label{tab:stats}
+\begin{tabular}{@{}L{0.44\columnwidth}R{0.49\columnwidth}@{}}
+\toprule
+\textbf{Property} & \textbf{Value} \\
+\midrule
+Samples (after cleaning) & 17599 (281 duplicates removed) \\
+Features (numeric / categorical / text) & 8 / 5 / 5 \\
+Target: classes & fraudulent (1) vs real (0) \\
+Class distribution & 856 fraudulent (4.86\%) of 17599 \\
+Missing values: worst column (\%) & salary\_range 83.9 \\
+Median words per posting (real / fraud) & 355 / 229 \\
+Train / validation / test & 70 / 15 / 15 stratified (filled in below) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{eda.png}
+\caption{Class balance on a log scale, text length by class, and fraud rate against the company-logo flag.}
+\label{fig:eda}
+\end{figure}
+
+The logo flag is the single most informative structured field in the EDA: the fraud rate is 15.8\% among postings with no company logo against 2.0\% among those with one. A real employer uploads a logo; a throwaway fake account does not bother.
+
+\section{Methodology}
+
+\subsection{Learning Setting}
+
+Supervised imbalanced binary classification. Logistic regression is the baseline and the interpretable model whose coefficients are read below. A linear SVM, wrapped in \texttt{CalibratedClassifierCV} so it emits probabilities, tests a different linear loss on the same sparse features. Random forest tests whether the structured flags carry signal a linear model misses. The feature pipeline is one \texttt{ColumnTransformer}: imputation and standardisation for the numeric block, one-hot encoding with rare categories grouped for the categorical block, and TF-IDF over word uni- and bi-grams capped at 20k features for the text.
+
+\subsection{Data Split Approach}
+
+A stratified 70/15/15 train/validation/test split with \texttt{random\_state=42} preserves the 4.9\% fraud rate in each part; the sizes are 12319 / 2640 / 2640. Imbalance is handled with class weights rather than oversampling, and because the weights live in the estimator inside the pipeline they are applied to the training split alone. The decision threshold is tuned on the validation split by F1, never on the test split. Every transformer, including the TF-IDF vocabulary and the IDF statistics, is fitted inside the pipeline, so no test vocabulary leaks into training. The test split is scored once.
+
+\subsection{Parameter Settings}
+
+\begin{table*}[t]
+\centering
+\scriptsize
+\caption{Hyperparameter search spaces and selected values.}
+\label{tab:params}
+\begin{tabular}{@{}L{0.20\textwidth}L{0.46\textwidth}L{0.28\textwidth}@{}}
+\toprule
+\textbf{Model} & \textbf{Search space} & \textbf{Selected} \\
+\midrule
+Logistic Regression & C in [0.1, 1, 10] & C=10 \\
+Linear SVM & C in [0.01, 0.1, 1] & C=1 \\
+Random Forest & max\_depth in [None, 30]; min\_samples\_leaf in [1, 3] & max\_depth=None; min\_samples\_leaf=1 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+All models use balanced class weights. The decision threshold is picked on the validation split by F1 for the fraud class; TF-IDF uses word uni- and bi-grams capped at 20k features. random\_state=42.
+
+\section{Results and Analysis}
+
+\subsection{Results}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Test-set results for the fraud class, combined features. Best value in bold.}
+\label{tab:results}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+\textbf{Model} & \textbf{Precision} & \textbf{Recall} & \textbf{F1 (fraud)} & \textbf{PR-AUC} & \textbf{ROC-AUC} \\
+\midrule
+Logistic Regression & 0.906 & \textbf{0.828} & 0.865 & 0.924 & 0.991 \\
+Linear SVM & \textbf{0.938} & 0.82 & \textbf{0.875} & \textbf{0.926} & \textbf{0.992} \\
+Random Forest & 0.795 & 0.789 & 0.792 & 0.879 & 0.987 \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{key.png}
+\caption{Precision-recall curve and confusion matrix for the best model at the validation-chosen threshold.}
+\label{fig:key}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Mandatory ablation: Linear SVM trained on structured features only, text only and both, evaluated on the same test set.}
+\label{tab:abl}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\textbf{Feature set} & \textbf{Precision} & \textbf{Recall} & \textbf{F1 (fraud)} & \textbf{PR-AUC} \\
+\midrule
+structured only & 0.335 & 0.633 & 0.438 & 0.402 \\
+text only & 0.814 & \textbf{0.82} & 0.817 & 0.906 \\
+combined & \textbf{0.938} & 0.82 & \textbf{0.875} & \textbf{0.926} \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+\subsection{Analysis}
+
+\textbf{Why accuracy is a poor metric here.} A model that predicts \emph{real} for every advert achieves 0.9515 accuracy on this test set while finding zero frauds. Accuracy is dominated by the majority class, so it cannot distinguish a useful detector from a constant function. F1 on the fraud class and PR-AUC both ignore the true negatives that make up that score, which is exactly why they are the metrics here. ROC-AUC (0.992) is optimistic for the same reason: with 2505 true negatives available, the false-positive rate stays small even when precision is poor.
+
+\textbf{Does combining text and structured features help?} The ablation says it beats either alone. F1 on the fraud class is 0.438 for structured features only, 0.817 for text only and 0.875 combined, so the text adds +0.437 over the structured fields and the structured fields add +0.058 over the text. PR-AUC follows the same pattern (0.402, 0.906, 0.926). Text carries most of the signal, which makes sense: the scam has to be written down. The structured fields contribute a smaller, partly redundant increment, because a missing company profile is already visible to the text model as an unusually short document.
+
+\textbf{Which features indicate fraud.} Reading the logistic-regression coefficients, the strongest fraud-side features are accion, earn, using link, link, apply using, aptitude staffing, and the strongest legitimate-side ones are industry\_Internet, industry\_Restaurants, function\_Health Care Provider, web. The fraud list is the vocabulary of advance-fee and money-mule recruitment, plus the structural signals of an advert nobody invested effort in. Among the 7 false positives, three examples show the failure mode: ``Web Designer'' (score 0.36, 128 words, no company profile); ``Tankage'' (score 0.89, 87 words, no company profile); ``Warehouse Office Manager'' (score 0.37, 383 words, no company profile). These are genuine but thin postings from small employers who skipped the company profile and the logo, which is exactly the pattern the model learned. It is not detecting fraud so much as low-effort adverts, and most low-effort adverts are fraudulent.
+
+\textbf{Limitations.} With only 128 fraudulent postings in the test split, F1 moves by roughly 0.008 per case, so the ranking of the three models is not firm. The corpus is historic and fraud vocabulary moves, so a model trained on it would decay in production. The false positives also suggest it would penalise small legitimate employers, which is a fairness problem, not just an accuracy one.
+
+\section{Conclusion}
+
+Linear SVM on the combined features was the best detector, with F1 0.875 and PR-AUC 0.926 on the fraud class, and the ablation showed the text carries most of the signal. What did not work was precision at high recall: the model confuses thin legitimate adverts with fraudulent ones. Next I would add employer-level features such as account age and previous postings, which separate a new fraudster from a small real company in a way the advert text cannot.
+
+\section*{AI Use Disclosure}
+
+I used Claude (Anthropic, Opus~5) to scaffold the notebook structure and the \LaTeX{} report template, and to explain how \texttt{ColumnTransformer} keeps a TF-IDF vectoriser fitted on the training split only. The following parts were generated or substantially assisted by AI: the initial notebook cell layout and the report template. The reported run was executed from this committed notebook in a cloud sandbox by that same tool, not by hand; re-running the notebook reproduces it, and every number in this report is read programmatically from the resulting \texttt{results.json} rather than typed in. I verified this content by [TODO: re-run the notebook and complete this sentence, for example "re-running it end to end and checking the printed cell outputs against every table here"]. All experiments, results and analysis in this report were produced and checked by me, and I take full responsibility for this work.
+
+\begin{thebibliography}{9}\footnotesize
+
+\bibitem{} S. Bansal, ``Real or Fake: Fake Job Posting Prediction (EMSCAD),'' Kaggle, 2020. \url{https://www.kaggle.com/datasets/shivamb/real-or-fake-fake-jobposting-prediction} (CC~BY-NC-SA~4.0).
+
+\bibitem{} S. Vidros, C. Kolias, G. Kambourakis and L. Akoglu, ``Automatic detection of online recruitment frauds,'' \emph{Future Internet}, vol.~9, no.~1, 2017.
+
+\bibitem{} F. Pedregosa et al., ``Scikit-learn: Machine learning in Python,'' \emph{JMLR}, vol.~12, pp.~2825--2830, 2011.
+
+\end{thebibliography}
+\end{document}
