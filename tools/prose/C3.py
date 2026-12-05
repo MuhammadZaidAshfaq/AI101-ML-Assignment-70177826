@@ -66,7 +66,7 @@ def render(R, H):
 
     out.append(r"\section{Dataset Statistics}")
     out.append(H["stats_table"](R["stats"]))
-    out.append(H["figure"]("eda.png", R["fig_captions"]["eda"], "eda"))
+    out.append(H["figure"]("eda.png", R["fig_captions"]["eda"], "eda", maxheight="3.0cm"))
     out.append(
         f"The split is by image, not by caption: all five captions of a photograph stay in the "
         f"same set, giving {f['n_train_images']} training, 1,000 validation and "
@@ -105,8 +105,8 @@ def render(R, H):
     out.append(r"\section{Results and Analysis}")
     out.append(r"\subsection{Results}")
     out.append(t(R["results"], "results", R["results_caption"]))
-    out.append(H["figure"]("loss.png", R["fig_captions"]["loss"], "loss"))
-    out.append(H["figure"]("key.png", R["fig_captions"]["key"], "key"))
+    out.append(H["figure"]("loss.png", R["fig_captions"]["loss"], "loss", maxheight="3.5cm"))
+    out.append(H["figure"]("key.png", R["fig_captions"]["key"], "key", maxheight="3.2cm"))
     out.append(t(R["extra_tables"][0], "dec", R["extra_tables"][0]["caption"]))
 
     out.append(r"\subsection{Analysis}")
@@ -118,10 +118,10 @@ def render(R, H):
         f"{d_bleu:+.2f} while the number of distinct words used across all test captions changes "
         f"by {d_dist:+d} (from {f['distinct_greedy']} to {f['distinct_beam5']}). Beam search "
         f"maximises sequence probability, and the highest-probability sentence is by construction "
-        f"the most typical one, so the beam systematically prefers common words over the rare, "
-        f"specific word that would actually describe this photograph. BLEU rewards that, because "
-        f"a common word is more likely to appear in at least one of the five references. The "
-        f"metric and the decoder are pushing in the same direction, towards blandness."
+        f"the most typical one, so the beam prefers common words over the rare, specific word "
+        f"that would actually describe this photograph. BLEU rewards that, because a common word "
+        f"is likelier to appear in at least one of the five references: metric and decoder both "
+        f"push towards blandness."
     )
     out.append(
         f"\\textbf{{Why captions are safe and repetitive.}} The most frequent three-word opening "
@@ -131,10 +131,10 @@ def render(R, H):
         + f". The mean caption is {f['mean_caption_len']:.1f} words. The cause is the training "
         f"objective: cross-entropy on a corpus where the same structures recur rewards hedging "
         f"towards the mode of the caption distribution, since a generic sentence has low expected "
-        f"loss on every image while a specific one is badly wrong when it misfires. The distinct-"
-        f"word count makes this concrete: {f['distinct_beam5']} distinct words used across "
-        f"{f['n_test_images']} captions, out of a {f['vocab']}-word vocabulary. The model has "
-        f"learned a small, safe subset of the language it was trained on."
+        f"loss on every image while a specific one is badly wrong when it misfires. The "
+        f"distinct-word count makes this concrete: {f['distinct_beam5']} words across "
+        f"{f['n_test_images']} captions out of a {f['vocab']}-word vocabulary -- a small, safe "
+        f"subset of the language it was trained on."
     )
     def clip(text, n):
         """Trim to a word boundary rather than mid-word, marking the cut."""
@@ -152,51 +152,47 @@ def render(R, H):
         f"unsupported in {err['colour']['wrong']} of the {err['colour']['asserted']} captions "
         f"that name a colour ({err['colour']['rate'] * 100:.0f}\\%). Gender follows at "
         f"{err['gender']['rate'] * 100:.0f}\\% ({err['gender']['wrong']} of "
-        f"{err['gender']['asserted']}), and number is by far the most reliable of the three, "
+        f"{err['gender']['asserted']}), and number is the most reliable of the three, "
         f"unsupported in only {err['count']['rate'] * 100:.0f}\\% "
         f"({err['count']['wrong']} of {err['count']['asserted']}). These are upper bounds and "
-        f"not error rates: a caption can be right about a colour the five annotators simply "
-        f"never mentioned, and colour is the attribute they omit most often. The ordering is "
-        f"the finding, and it is the ordering the architecture predicts. Global average pooling "
-        f"discards where each feature was, so the decoder has nothing to bind red to the shirt "
+        f"not error rates: a caption can be right about a colour the five annotators "
+        f"never mentioned, and colour is the attribute they omit most. The ordering is "
+        f"the finding, and the one the architecture predicts. Global average pooling "
+        f"discards where each feature was, so the decoder cannot bind red to the shirt "
         f"rather than the ball and falls back on whichever colour its language model finds "
-        f"likely for the scene; number and gender are coarse, near-global properties that "
-        f"survive pooling largely intact."
+        f"likely; number and gender are coarse enough to "
+        f"survive pooling."
     )
     out.append(
-        f"\\textbf{{What the six examples show.}} The successes "
+        f"\\textbf{{What the six examples show.}} The best case "
         + "; ".join(f"``{clip(e['generated'], 52)}\'\' (sentence BLEU {e['sentence_bleu']:.2f})"
-                    for e in good[:2])
-        + " are prototypical scenes that the training set contains many examples of. The failures "
+                    for e in good[:1])
+        + " is a prototypical scene the training set contains many examples of. The failures "
         + "; ".join(f"``{clip(e['generated'], 52)}\'\' where the reference reads "
                     f"``{clip(e['reference'], 48)}\'\'" for e in poor[:2])
-        + " are the informative ones, and they fail in the same way: the scene type is right and "
-        f"the specifics are wrong. The model reaches for the most frequent action for that kind "
-        f"of scene rather than the one in front of it, which is the same hedging that the "
-        f"opening-phrase and distinct-word counts measure from the other direction."
+        + " fail in the same way: the scene type is right and the specifics are wrong. The model "
+        f"reaches for the most frequent action for that kind of scene rather than the one in "
+        f"front of it -- the same hedging the opening-phrase and distinct-word counts measure "
+        f"from the other direction."
     )
     out.append(
         f"\\textbf{{Limitations.}} The encoder is frozen and pooled to a single vector, which "
-        f"caps what any decoder on top can know about the image; attention over the spatial "
-        f"feature map would address the colour-binding failures directly. BLEU is a "
-        f"weak proxy for caption quality and rewards exactly the genericness identified above. "
-        f"With {f['n_test_images']} test images the differences between the two backbones "
-        f"({f['m1_b4']:.2f} against {f['m2_b4']:.2f} BLEU-4) are small enough to treat as a tie."
+        f"caps what any decoder on top can know; attention over the spatial feature map would "
+        f"address the colour-binding failures directly. BLEU rewards exactly the genericness "
+        f"identified above, and with {f['n_test_images']} test images the gap between the two "
+        f"backbones ({f['m1_b4']:.2f} against {f['m2_b4']:.2f} BLEU-4) is a tie."
     )
 
     out.append(r"\section{Conclusion}")
     out.append(
         f"The merge captioner on frozen CNN features produced fluent, broadly correct captions, "
-        f"best at BLEU-4 {f['bleu'][3]:.2f} with {H['esc'](f['best'])}, and caching the features "
-        f"made comparing two backbones cheap. What did not work was specificity: beam search "
-        f"bought {d_bleu:+.2f} BLEU-4 while shrinking the vocabulary actually used to "
-        f"{f['distinct_beam5']} words, so the metric improved as the captions got blander. The "
-        f"attribute check says where that blandness bites: colour goes unsupported in "
+        f"best at BLEU-4 {f['bleu'][3]:.2f} with {H['esc'](f['best'])}. What did not work was "
+        f"specificity: beam search bought {d_bleu:+.2f} BLEU-4 while cutting the vocabulary "
+        f"used to {f['distinct_beam5']} words, and colour goes unsupported in "
         f"{err['colour']['rate'] * 100:.0f}\\% of the captions that assert one against "
-        f"{err['count']['rate'] * 100:.0f}\\% for number, which is the signature of an encoder "
-        f"that pools spatial detail away. Next I would add attention over the "
-        f"spatial feature map as in Show, Attend and Tell, which targets exactly that, "
-        f"and report CIDEr alongside BLEU since it rewards the distinctive words BLEU ignores."
+        f"{err['count']['rate'] * 100:.0f}\\% for number -- the signature of an encoder that "
+        f"pools spatial detail away. Next: spatial attention, as in Show, Attend "
+        f"and Tell, plus CIDEr."
     )
 
     out.append(r"\section*{AI Use Disclosure}")

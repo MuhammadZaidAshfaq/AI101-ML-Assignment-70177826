@@ -77,7 +77,7 @@ Encoder & frozen ImageNet-pretrained CNN, features cached \\
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{eda.png}
+\includegraphics[width=\columnwidth,height=3.0cm,keepaspectratio]{eda.png}
 \caption{Caption-length distribution and the most frequent words in the training captions.}
 \label{fig:eda}
 \end{figure}
@@ -141,14 +141,14 @@ Model 2 (EfficientNet-B0), beam k=5 & 59.441 & 41.78 & 28.747 & 19.398 & 414 \\
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{loss.png}
+\includegraphics[width=\columnwidth,height=3.5cm,keepaspectratio]{loss.png}
 \caption{Training and validation loss for both captioning models.}
 \label{fig:loss}
 \end{figure}
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{key.png}
+\includegraphics[width=\columnwidth,height=3.2cm,keepaspectratio]{key.png}
 \caption{Three well-captioned and three poorly captioned test images with the generated caption.}
 \label{fig:key}
 \end{figure}
@@ -171,19 +171,19 @@ beam k=5 & 19.289 & 414 \\
 
 \subsection{Analysis}
 
-\textbf{Does beam search help, and does it make captions generic?} Both, and the two go together. Moving from greedy to beam search with $k=5$ changes BLEU-4 by +2.34 while the number of distinct words used across all test captions changes by -31 (from 445 to 414). Beam search maximises sequence probability, and the highest-probability sentence is by construction the most typical one, so the beam systematically prefers common words over the rare, specific word that would actually describe this photograph. BLEU rewards that, because a common word is more likely to appear in at least one of the five references. The metric and the decoder are pushing in the same direction, towards blandness.
+\textbf{Does beam search help, and does it make captions generic?} Both, and the two go together. Moving from greedy to beam search with $k=5$ changes BLEU-4 by +2.34 while the number of distinct words used across all test captions changes by -31 (from 445 to 414). Beam search maximises sequence probability, and the highest-probability sentence is by construction the most typical one, so the beam prefers common words over the rare, specific word that would actually describe this photograph. BLEU rewards that, because a common word is likelier to appear in at least one of the five references: metric and decoder both push towards blandness.
 
-\textbf{Why captions are safe and repetitive.} The most frequent three-word opening accounts for 25\% of all test captions, and the top openings are ``a man in\dots''; ``a little girl\dots''; ``a group of\dots''. The mean caption is 10.7 words. The cause is the training objective: cross-entropy on a corpus where the same structures recur rewards hedging towards the mode of the caption distribution, since a generic sentence has low expected loss on every image while a specific one is badly wrong when it misfires. The distinct-word count makes this concrete: 414 distinct words used across 1091 captions, out of a 2568-word vocabulary. The model has learned a small, safe subset of the language it was trained on.
+\textbf{Why captions are safe and repetitive.} The most frequent three-word opening accounts for 25\% of all test captions, and the top openings are ``a man in\dots''; ``a little girl\dots''; ``a group of\dots''. The mean caption is 10.7 words. The cause is the training objective: cross-entropy on a corpus where the same structures recur rewards hedging towards the mode of the caption distribution, since a generic sentence has low expected loss on every image while a specific one is badly wrong when it misfires. The distinct-word count makes this concrete: 414 words across 1091 captions out of a 2568-word vocabulary -- a small, safe subset of the language it was trained on.
 
-\textbf{Which errors are common.} Rather than hand-counting a handful of captions, every caption generated for the 1091 test images was checked against all five of its references: an attribute the caption asserts is counted as unsupported when no reference mentions it. Colour is where the model invents most freely, unsupported in 401 of the 629 captions that name a colour (64\%). Gender follows at 23\% (148 of 656), and number is by far the most reliable of the three, unsupported in only 10\% (106 of 1084). These are upper bounds and not error rates: a caption can be right about a colour the five annotators simply never mentioned, and colour is the attribute they omit most often. The ordering is the finding, and it is the ordering the architecture predicts. Global average pooling discards where each feature was, so the decoder has nothing to bind red to the shirt rather than the ball and falls back on whichever colour its language model finds likely for the scene; number and gender are coarse, near-global properties that survive pooling largely intact.
+\textbf{Which errors are common.} Rather than hand-counting a handful of captions, every caption generated for the 1091 test images was checked against all five of its references: an attribute the caption asserts is counted as unsupported when no reference mentions it. Colour is where the model invents most freely, unsupported in 401 of the 629 captions that name a colour (64\%). Gender follows at 23\% (148 of 656), and number is the most reliable of the three, unsupported in only 10\% (106 of 1084). These are upper bounds and not error rates: a caption can be right about a colour the five annotators never mentioned, and colour is the attribute they omit most. The ordering is the finding, and the one the architecture predicts. Global average pooling discards where each feature was, so the decoder cannot bind red to the shirt rather than the ball and falls back on whichever colour its language model finds likely; number and gender are coarse enough to survive pooling.
 
-\textbf{What the six examples show.} The successes ``a black dog runs through the water'' (sentence BLEU 1.00); ``two dogs play in the water'' (sentence BLEU 1.00) are prototypical scenes that the training set contains many examples of. The failures ``a man in a red jacket is holding onto a rope\,\dots'' where the reference reads ``two men at the beach twirl sticks with fire at\,\dots''; ``two dogs play with each other on the grass'' where the reference reads ``a big brown dog jumps over a small black dog'' are the informative ones, and they fail in the same way: the scene type is right and the specifics are wrong. The model reaches for the most frequent action for that kind of scene rather than the one in front of it, which is the same hedging that the opening-phrase and distinct-word counts measure from the other direction.
+\textbf{What the six examples show.} The best case ``a black dog runs through the water'' (sentence BLEU 1.00) is a prototypical scene the training set contains many examples of. The failures ``a man in a red jacket is holding onto a rope\,\dots'' where the reference reads ``two men at the beach twirl sticks with fire at\,\dots''; ``two dogs play with each other on the grass'' where the reference reads ``a big brown dog jumps over a small black dog'' fail in the same way: the scene type is right and the specifics are wrong. The model reaches for the most frequent action for that kind of scene rather than the one in front of it -- the same hedging the opening-phrase and distinct-word counts measure from the other direction.
 
-\textbf{Limitations.} The encoder is frozen and pooled to a single vector, which caps what any decoder on top can know about the image; attention over the spatial feature map would address the colour-binding failures directly. BLEU is a weak proxy for caption quality and rewards exactly the genericness identified above. With 1091 test images the differences between the two backbones (16.95 against 16.89 BLEU-4) are small enough to treat as a tie.
+\textbf{Limitations.} The encoder is frozen and pooled to a single vector, which caps what any decoder on top can know; attention over the spatial feature map would address the colour-binding failures directly. BLEU rewards exactly the genericness identified above, and with 1091 test images the gap between the two backbones (16.95 against 16.89 BLEU-4) is a tie.
 
 \section{Conclusion}
 
-The merge captioner on frozen CNN features produced fluent, broadly correct captions, best at BLEU-4 19.68 with Model 1 (ResNet-50), beam k=3, and caching the features made comparing two backbones cheap. What did not work was specificity: beam search bought +2.34 BLEU-4 while shrinking the vocabulary actually used to 414 words, so the metric improved as the captions got blander. The attribute check says where that blandness bites: colour goes unsupported in 64\% of the captions that assert one against 10\% for number, which is the signature of an encoder that pools spatial detail away. Next I would add attention over the spatial feature map as in Show, Attend and Tell, which targets exactly that, and report CIDEr alongside BLEU since it rewards the distinctive words BLEU ignores.
+The merge captioner on frozen CNN features produced fluent, broadly correct captions, best at BLEU-4 19.68 with Model 1 (ResNet-50), beam k=3. What did not work was specificity: beam search bought +2.34 BLEU-4 while cutting the vocabulary used to 414 words, and colour goes unsupported in 64\% of the captions that assert one against 10\% for number -- the signature of an encoder that pools spatial detail away. Next: spatial attention, as in Show, Attend and Tell, plus CIDEr.
 
 \section*{AI Use Disclosure}
 
