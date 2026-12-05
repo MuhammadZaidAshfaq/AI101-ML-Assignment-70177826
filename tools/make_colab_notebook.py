@@ -26,8 +26,19 @@ FOLDERS = {"C1": ("C1_EN_UR_Translation", "C1_notebook.ipynb"),
 PIP = {
     "C1": '!pip -q install "transformers>=4.40" datasets sacrebleu sentencepiece',
     "C2": '!pip -q install "transformers>=4.40" datasets evaluate rouge-score accelerate',
-    "C3": '!pip -q install kaggle nltk',
+    "C3": '!pip -q install nltk huggingface_hub',
 }
+
+
+def data_setup(task):
+    """The dataset download for a task that needs one before any other cell runs.
+
+    C1 and C2 pull theirs through the datasets library inside the notebook itself, so only
+    C3 has a file here. It is the same snippet the repository notebook uses, read from disk
+    rather than copied, so the two cannot drift.
+    """
+    f = ROOT / "tools" / "data_setup" / f"{task}.py"
+    return f.read_text().rstrip() if f.exists() else ""
 
 
 def bootstrap(task):
@@ -46,6 +57,8 @@ def bootstrap(task):
         'Path("common.py").write_text(r"""' + common + '""")',
         "",
         'Path("seq2seq.py").write_text(r"""' + seq2seq + '""")',
+        "",
+        data_setup(task),
         "",
         "import torch",
         'print("GPU:", torch.cuda.get_device_name(0) if torch.cuda.is_available()',
