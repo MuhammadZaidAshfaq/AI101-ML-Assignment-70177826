@@ -1,0 +1,303 @@
+{
+  "stats": [
+    [
+      "Samples (after cleaning)",
+      "22641 (845 empty reviews dropped)"
+    ],
+    [
+      "Features (numeric / categorical / text)",
+      "3 / 3 / 1 (title + body merged)"
+    ],
+    [
+      "Target: classes",
+      "star rating 1-5 (ordinal)"
+    ],
+    [
+      "Class distribution",
+      "1: 821, 2: 1549, 3: 2823, 4: 4908, 5: 12540"
+    ],
+    [
+      "Majority class share (%)",
+      "55.4"
+    ],
+    [
+      "Mean words per review",
+      "63.1"
+    ],
+    [
+      "Train / validation / test",
+      "70 / 15 / 15 stratified (filled in below)"
+    ]
+  ],
+  "figs": {
+    "eda": "figures/eda.png",
+    "key": "figures/key.png"
+  },
+  "stats_split": "15848 / 3396 / 3397",
+  "params": [
+    [
+      "Logistic Regression",
+      "C in [0.5, 1, 5]; class_weight in [None, 'balanced']",
+      "C=1; class_weight=balanced"
+    ],
+    [
+      "Linear SVM",
+      "C in [0.05, 0.2, 1]; class_weight in [None, 'balanced']",
+      "C=0.2; class_weight=balanced"
+    ],
+    [
+      "Random Forest",
+      "max_depth in [None, 40]; class_weight in [None, 'balanced_subsample']",
+      "class_weight=balanced_subsample; max_depth=40"
+    ]
+  ],
+  "params_note": "Chosen on the validation split by macro-F1. Recommended IND is excluded as an input (leakage rule). TF-IDF: uni- and bi-grams, 30k features. random_state=42.",
+  "extra_tables": [
+    {
+      "caption": "Class weighting on the validation split (best configuration for each setting).",
+      "cols": [
+        "Model",
+        "Macro-F1 none",
+        "Macro-F1 balanced",
+        "Acc. none",
+        "Acc. balanced"
+      ],
+      "rows": [
+        [
+          "Logistic Regression",
+          0.44852100568400577,
+          0.49721756638491615,
+          0.6598939929328622,
+          0.6425206124852768
+        ],
+        [
+          "Linear SVM",
+          0.4451414791757985,
+          0.48056748130378385,
+          0.6563604240282686,
+          0.6637220259128387
+        ],
+        [
+          "Random Forest",
+          0.22295038980756726,
+          0.35560974331651857,
+          0.5856890459363958,
+          0.6298586572438163
+        ]
+      ],
+      "better": []
+    },
+    {
+      "caption": "Re-framing the task as negative (1-2) / neutral (3) / positive (4-5).",
+      "cols": [
+        "Framing",
+        "Accuracy",
+        "Macro-F1"
+      ],
+      "rows": [
+        [
+          "5-class predictions collapsed to 3",
+          0.8219016779511333,
+          0.6381431204162546
+        ],
+        [
+          "Retrained directly on 3 classes",
+          0.8186635266411539,
+          0.6537354967125026
+        ]
+      ],
+      "better": []
+    }
+  ],
+  "results": {
+    "cols": [
+      "Model",
+      "Accuracy",
+      "Macro-F1",
+      "Weighted-F1",
+      "Ordinal MAE"
+    ],
+    "rows": [
+      [
+        "Logistic Regression",
+        0.6367382984986752,
+        0.48755566481667556,
+        0.6452520422221057,
+        0.4453929938180748
+      ],
+      [
+        "Linear SVM",
+        0.656461583750368,
+        0.4765269087174736,
+        0.6481594097050942,
+        0.4289078598763615
+      ],
+      [
+        "Random Forest",
+        0.6152487488960848,
+        0.3339728976233042,
+        0.5515295316246506,
+        0.5584339122755373
+      ]
+    ],
+    "better": [
+      null,
+      "max",
+      "max",
+      "max",
+      "min"
+    ]
+  },
+  "results_caption": "Test-set results over the five star ratings. Best value in bold.",
+  "ablation": {
+    "cols": [
+      "Feature set",
+      "Accuracy",
+      "Macro-F1",
+      "Ordinal MAE"
+    ],
+    "rows": [
+      [
+        "structured only",
+        0.2793641448336768,
+        0.20201670684761677,
+        1.4748307329997057
+      ],
+      [
+        "text only",
+        0.6358551663232264,
+        0.4879475043894527,
+        0.4439211068589932
+      ],
+      [
+        "combined",
+        0.6367382984986752,
+        0.48755566481667556,
+        0.4453929938180748
+      ]
+    ],
+    "better": [
+      null,
+      "max",
+      "max",
+      "min"
+    ]
+  },
+  "ablation_caption": "Mandatory ablation: Logistic Regression on structured features only, text only and both.",
+  "per_class": {
+    "caption": "Per-class test results for Logistic Regression.",
+    "cols": [
+      "Rating",
+      "Precision",
+      "Recall",
+      "F1",
+      "Support"
+    ],
+    "rows": [
+      [
+        "1",
+        0.3630573248407643,
+        0.4634146341463415,
+        0.40714285714285714,
+        123
+      ],
+      [
+        "2",
+        0.3055555555555556,
+        0.33189655172413796,
+        0.3181818181818182,
+        232
+      ],
+      [
+        "3",
+        0.40860215053763443,
+        0.4481132075471698,
+        0.42744656917885265,
+        424
+      ],
+      [
+        "4",
+        0.4491094147582697,
+        0.4789687924016282,
+        0.46355876559422193,
+        737
+      ],
+      [
+        "5",
+        0.8554979850316637,
+        0.7900053163211058,
+        0.8214483139856275,
+        1881
+      ]
+    ],
+    "better": []
+  },
+  "fig_captions": {
+    "eda": "Rating distribution, review length per rating and reviewer age distribution.",
+    "key": "5x5 confusion matrix and per-class recall for the best model."
+  },
+  "facts": {
+    "best": "Logistic Regression",
+    "acc": 0.6367382984986752,
+    "macro_f1": 0.48755566481667556,
+    "weighted_f1": 0.6452520422221057,
+    "ord_mae": 0.4453929938180748,
+    "f1_struct": 0.20201670684761677,
+    "f1_text": 0.4879475043894527,
+    "f1_combined": 0.48755566481667556,
+    "acc_struct": 0.2793641448336768,
+    "acc_text": 0.6358551663232264,
+    "struct_gain": -0.00039183957277716397,
+    "f1_3class": 0.6537354967125026,
+    "acc_3class": 0.8186635266411539,
+    "f1_5to3": 0.6381431204162546,
+    "adj_pairs": [
+      [
+        550,
+        "4 vs 5"
+      ],
+      [
+        206,
+        "3 vs 4"
+      ]
+    ],
+    "examples": [
+      {
+        "true": 5,
+        "pred": 1,
+        "text": "So cute These photos do not do the vest any justice. i randomly saw this in the sale section at my local retailer. tried it on and it was super cute, but i did the whole \"walk away"
+      },
+      {
+        "true": 5,
+        "pred": 1,
+        "text": "Not as small as other reviewers have said I was so afraid to get a too-small blazer (based on other reviews) that i ordered this two sizes up. i am usually a 0 or 2 in a blazer and"
+      },
+      {
+        "true": 5,
+        "pred": 1,
+        "text": "Gorgeous Most beautiful dress i have ever seen or tried on. i read all of the reviews and it seemed ladies with hips stated the dress ran small. so, after over a year of watching t"
+      }
+    ],
+    "majority_share": 0.5537238740064763,
+    "n_empty": 845,
+    "n_test": 3397,
+    "n_train": 15848,
+    "cw": [
+      [
+        "Logistic Regression",
+        0.44852100568400577,
+        0.49721756638491615
+      ],
+      [
+        "Linear SVM",
+        0.4451414791757985,
+        0.48056748130378385
+      ],
+      [
+        "Random Forest",
+        0.22295038980756726,
+        0.35560974331651857
+      ]
+    ]
+  }
+}
