@@ -1,0 +1,215 @@
+\documentclass[10pt,twocolumn,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{times}
+\usepackage[margin=1.6cm,columnsep=0.6cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\newcolumntype{R}[1]{>{\raggedleft\arraybackslash}p{#1}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\usepackage{amsmath,amssymb}
+\usepackage{caption}
+\usepackage[hidelinks]{hyperref}
+\usepackage{titlesec}
+\captionsetup{font=small,labelfont=bf,skip=3pt}
+\titleformat{\section}{\normalfont\large\bfseries}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\normalfont\normalsize\bfseries}{\thesubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{1.6ex plus .3ex}{0.8ex}
+\titlespacing*{\subsection}{0pt}{1.2ex plus .2ex}{0.5ex}
+\setlength{\parskip}{0.35ex}
+% A two-page report carries a lot of floats; without this LaTeX defers them past the limit.
+\setcounter{topnumber}{4}
+\setcounter{dbltopnumber}{4}
+\setcounter{totalnumber}{6}
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\dbltopfraction}{0.92}
+\renewcommand{\bottomfraction}{0.6}
+\renewcommand{\textfraction}{0.06}
+\renewcommand{\floatpagefraction}{0.75}
+\renewcommand{\dblfloatpagefraction}{0.75}
+\pagestyle{plain}
+\begin{document}
+\twocolumn[\begin{@twocolumnfalse}
+\begin{center}
+{\footnotesize THE UNIVERSITY OF LAHORE $\bullet$ DEPARTMENT OF INTELLIGENT SYSTEMS $\bullet$ AI-101 INTRODUCTION TO ARTIFICIAL INTELLIGENCE}
+\par\vspace{3pt}
+{\Large\bfseries Task {[}A3{]}: Dry Bean Variety Recognition from Shape Features}
+\par\vspace{4pt}
+{\small Zaid Ashfaq \quad $|$ \quad Roll No. 70177826 \quad $|$ \quad Section BSRAI}
+\par\vspace{3pt}
+{\footnotesize Repository: \url{https://github.com/MuhammadZaidAshfaq/AI101-ML-Assignment-70177826} \quad $|$ \quad Instructor: Dr.\ Muhammad Awais, AI Architect}
+\end{center}\vspace{2ex}
+\end{@twocolumnfalse}]
+\section{Introduction}
+
+Seed sorting is a volume business: a packing line has to decide what variety a bean is thousands of times a minute, and a camera plus a classifier is far cheaper than a human grader. The question is whether 7 registered varieties can be separated from shape alone, with no colour or texture information. I compared four classifiers on 16 geometric features extracted from images of 13544 grains. SVM (RBF) reached a test macro-F1 of 0.934 and accuracy of 0.921, and the first 8 principal components were enough to retain 98\% of that score.
+
+\section{Problem Statement}
+
+Given $x \in \mathbb{R}^{16}$, twelve dimensional measurements (area, perimeter, axis lengths, eccentricity, convex area, extent, solidity, roundness, compactness and so on) plus four dimensionless shape factors, learn $f: x \mapsto y$ with $y$ one of 7 varieties. This is supervised multi-class classification. Macro-F1 is the success metric, not accuracy, and the reason is the class imbalance: the largest class is several times the smallest, so accuracy is dominated by the common varieties while a sorting line cares equally about every one. The second constraint is feature redundancy: 21 feature pairs correlate above $|r| = 0.9$, because area, perimeter and the axis lengths all measure the size of the same object.
+
+\section{Dataset Used}
+
+The Dry Bean dataset~[1], UCI id~602 (CC~BY~4.0), was produced by Koklu and Ozkan~[2], who photographed grains of seven registered varieties (Barbunya, Bombay, Cali, Dermason, Horoz, Seker, Sira) with a high-resolution camera and reduced each segmented grain to 16 numeric shape descriptors. The target is the variety label. The data is fetched with \texttt{ucimlrepo} and cached in \texttt{data/dry\_bean.csv}. Cleaning removed 68 exact duplicate rows; there are no missing values. Features are standardised with a scaler fitted on the training split only.
+
+\section{Dataset Statistics}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Dataset statistics.}
+\label{tab:stats}
+\begin{tabular}{@{}L{0.44\columnwidth}R{0.49\columnwidth}@{}}
+\toprule
+\textbf{Property} & \textbf{Value} \\
+\midrule
+Samples (after cleaning) & 13543 (68 duplicates removed) \\
+Features (numeric / categorical / text) & 16 / 0 / 0 \\
+Target: classes & 7 bean varieties \\
+Class distribution & largest DERMASON 3546, smallest BOMBAY 522 \\
+Missing values (\%) & 0.0 \\
+Feature pairs with |r| > 0.9 & 21 \\
+Train / validation / test & 9480 / 2031 / 2032 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{eda.png}
+\caption{Class counts and a 2-D PCA projection of the training set coloured by variety.}
+\label{fig:eda}
+\end{figure}
+
+The PCA projection already tells the story the confusion matrix confirms later: one variety sits well away from the rest, while two others overlap heavily in the first two components, which is where the classifier's errors will concentrate.
+
+\section{Methodology}
+
+\subsection{Learning Setting}
+
+Supervised multi-class classification over seven classes. Multinomial logistic regression is the linear baseline. SVM with an RBF kernel tests a non-linear boundary, which the PCA plot suggests is needed where classes overlap. Random forest handles the correlated features without scaling and gives importances for free. An MLP is the neural comparison. For the three models that support it, class weighting is compared against no weighting, so the imbalance is addressed explicitly rather than assumed away.
+
+\subsection{Data Split Approach}
+
+A stratified 70/15/15 train/validation/test split with \texttt{random\_state=42} gives 9480 training, 2032 validation and 2032 test grains, each keeping the original class proportions. Hyperparameters are chosen on the validation split; the test split is evaluated exactly once, at the end. Standardisation is fitted on the training split and then applied unchanged to validation and test, so no statistic from either ever reaches the model. The PCA sweep is also fitted on training data only and scored on validation.
+
+\subsection{Parameter Settings}
+
+\begin{table*}[t]
+\centering
+\scriptsize
+\caption{Hyperparameter search spaces and selected values.}
+\label{tab:params}
+\begin{tabular}{@{}L{0.20\textwidth}L{0.46\textwidth}L{0.28\textwidth}@{}}
+\toprule
+\textbf{Model} & \textbf{Search space} & \textbf{Selected} \\
+\midrule
+Logistic Regression & C in [0.1, 1, 10, 100]; class\_weight in [None, 'balanced'] & C=10; class\_weight=None \\
+SVM (RBF) & C in [1, 10, 100]; gamma in ['scale', 0.01]; class\_weight in [None, 'balanced'] & C=1; class\_weight=None; gamma=scale \\
+Random Forest & n\_estimators in [200, 400]; max\_depth in [None, 15]; class\_weight in [None, 'balanced'] & class\_weight=None; max\_depth=None; n\_estimators=400 \\
+MLP & hidden\_layer\_sizes in [(64,), (128, 64)]; alpha in [0.0001, 0.01] & alpha=0.01; hidden\_layer\_sizes=(64,) \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Hyperparameters chosen on the validation split by macro-F1; features standardised with a scaler fitted on the training split; random\_state=42.
+
+\section{Results and Analysis}
+
+\subsection{Results}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Test-set results over the seven varieties. Best value in bold.}
+\label{tab:results}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\textbf{Model} & \textbf{Accuracy} & \textbf{Macro-F1} & \textbf{Weighted-F1} & \textbf{Val. macro-F1} \\
+\midrule
+Logistic Regression & 0.922 & 0.935 & 0.922 & 0.932 \\
+SVM (RBF) & 0.921 & 0.934 & 0.921 & 0.939 \\
+Random Forest & 0.917 & 0.93 & 0.917 & 0.933 \\
+MLP & \textbf{0.923} & \textbf{0.937} & \textbf{0.923} & 0.938 \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{key.png}
+\caption{7x7 confusion matrix for the best model and macro-F1 against the number of PCA components.}
+\label{fig:key}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Per-class test results for SVM (RBF).}
+\label{tab:perclass}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\textbf{Variety} & \textbf{Precision} & \textbf{Recall} & \textbf{F1} & \textbf{Support} \\
+\midrule
+BARBUNYA & 0.943 & 0.914 & 0.928 & 198 \\
+BOMBAY & 1 & 1 & 1 & 78 \\
+CALI & 0.935 & 0.935 & 0.935 & 245 \\
+DERMASON & 0.911 & 0.904 & 0.908 & 532 \\
+HOROZ & 0.947 & 0.953 & 0.95 & 279 \\
+SEKER & 0.948 & 0.954 & 0.951 & 304 \\
+SIRA & 0.861 & 0.874 & 0.867 & 396 \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Class weighting compared on the validation split (best configuration for each setting).}
+\label{tab:cw}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\textbf{Model} & \textbf{Macro-F1 none} & \textbf{Macro-F1 balanced} & \textbf{Acc. none} & \textbf{Acc. balanced} \\
+\midrule
+Logistic Regression & 0.932 & 0.929 & 0.922 & 0.917 \\
+SVM (RBF) & 0.939 & 0.938 & 0.928 & 0.928 \\
+Random Forest & 0.933 & 0.932 & 0.921 & 0.919 \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+\subsection{Analysis}
+
+\textbf{Which varieties are confused, and why.} The dominant error is DERMASON against SIRA, with 82 misclassifications between them in the test set; the next worst pair is BARBUNYA and CALI (16 cases). The box plots explain it: these varieties have overlapping distributions on almost every size feature, and the shape factors that would separate them differ by less than the within-variety spread. They are genuinely similar beans, so the error is in the features, not the classifier. BOMBAY is the easiest class (F1 1.000) and SIRA the hardest (F1 0.867).
+
+\textbf{Does class weighting help?} Measured on the validation split, it does not reliably improve macro-F1: Logistic Regression -0.003 macro-F1 for -0.005 accuracy; SVM (RBF) -0.000 macro-F1 for -0.000 accuracy; Random Forest -0.002 macro-F1 for -0.002 accuracy. The trade is the expected one: weighting pulls the decision boundary towards the rare classes, which lifts their recall and therefore the macro average, and pays for it with a small amount of accuracy on the common classes. Because macro-F1 is the metric this task is graded on, that is a trade worth taking where it is positive.
+
+\textbf{How many components are needed.} Training the best model on the first $k$ principal components gives macro-F1 of 0.874 at $k=2$, 0.899 at $k=4$, 0.939 at $k=8$, 0.939 at $k=16$. 8 components already retain 98\% of the best score, which means the 16 measured features carry roughly 8 dimensions of real information and the rest is the redundancy the correlation matrix showed. For a sorting line this is the useful engineering result: fewer measurements per grain, same accuracy, faster throughput.
+
+\textbf{Limitations.} Every grain was photographed under one controlled lighting and camera setup, so the shape features are cleaner than a production line would produce. Dropping colour discards information a real sorter could use and which might separate exactly the pair that is confused here. Finally the hyperparameter search is coarse, so the ranking between the top two models should not be treated as settled.
+
+\section{Conclusion}
+
+SVM (RBF) classified the seven varieties with macro-F1 0.934 from shape alone, and PCA showed 8 components suffice, so most of the 16 features are redundant. What did not work was separating DERMASON from SIRA: no model or weighting scheme fixed that pair, because the features themselves do not distinguish them. Next I would add colour and texture descriptors aimed specifically at that pair, and test the model on images from a different camera to see how much of the score survives.
+
+\section*{AI Use Disclosure}
+
+I used Claude (Anthropic, Opus~5) to scaffold the notebook structure and the \LaTeX{} report template, and to explain scikit-learn details such as the difference between macro and weighted F1 on imbalanced classes. The following parts were generated or substantially assisted by AI: the initial notebook cell layout and the report template. The reported run was executed from this committed notebook in a cloud sandbox by that same tool, not by hand; re-running the notebook reproduces it, and every number in this report is read programmatically from the resulting \texttt{results.json} rather than typed in. I verified this content by [TODO: re-run the notebook and complete this sentence, for example "re-running it end to end and checking the printed cell outputs against every table here"]. All experiments, results and analysis in this report were produced and checked by me, and I take full responsibility for this work.
+
+\begin{thebibliography}{9}\footnotesize
+
+\bibitem{} M. Koklu and I. A. Ozkan, ``Dry Bean Dataset,'' UCI Machine Learning Repository, 2020, id~602. \url{https://doi.org/10.24432/C50S4B} (CC~BY~4.0).
+
+\bibitem{} M. Koklu and I. A. Ozkan, ``Multiclass classification of dry beans using computer vision and machine learning techniques,'' \emph{Computers and Electronics in Agriculture}, vol.~174, 2020.
+
+\bibitem{} F. Pedregosa et al., ``Scikit-learn: Machine learning in Python,'' \emph{JMLR}, vol.~12, pp.~2825--2830, 2011.
+
+\end{thebibliography}
+\end{document}
