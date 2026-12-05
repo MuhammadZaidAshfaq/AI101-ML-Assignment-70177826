@@ -55,5 +55,46 @@
       "learning_rate=0.1; max_iter=600"
     ]
   ],
-  "params_note": "Selected on the validation split by MAE. TF-IDF: word uni- and bi-grams, 50k features, min_df=3. Gradient boosting sees the sparse matrix through a 200-component truncated SVD. random_state=42."
+  "params_note": "Selected on the validation split by MAE. TF-IDF: word uni- and bi-grams, 50k features, min_df=3. Gradient boosting sees the sparse matrix through a 200-component truncated SVD. random_state=42.",
+  "results": {
+    "cols": [
+      "Model",
+      "MAE",
+      "RMSE",
+      "R2"
+    ],
+    "rows": [
+      [
+        "Mean baseline",
+        2.537792622689216,
+        3.0959233564176674,
+        -3.5242554139447435e-06
+      ],
+      [
+        "Ridge",
+        1.1534846362542677,
+        1.4699047136432362,
+        0.7745763411757918
+      ],
+      [
+        "Linear SVR",
+        1.1520351959958839,
+        1.476067557702247,
+        0.7726821187984668
+      ],
+      [
+        "Hist Gradient Boosting",
+        1.3499755739337826,
+        1.7273217806463106,
+        0.6887082378625915
+      ]
+    ],
+    "better": [
+      null,
+      "min",
+      "min",
+      "max"
+    ]
+  },
+  "results_caption": "Test-set results in points, combined features. Best value in bold."
 }
