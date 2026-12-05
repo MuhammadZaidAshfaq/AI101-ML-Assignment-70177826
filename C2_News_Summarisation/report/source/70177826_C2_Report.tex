@@ -1,0 +1,199 @@
+\documentclass[10pt,twocolumn,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{times}
+\usepackage[margin=1.6cm,columnsep=0.6cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\newcolumntype{R}[1]{>{\raggedleft\arraybackslash}p{#1}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\usepackage{amsmath,amssymb}
+\usepackage{caption}
+\usepackage[hidelinks]{hyperref}
+\usepackage{titlesec}
+\captionsetup{font=small,labelfont=bf,skip=3pt}
+\titleformat{\section}{\normalfont\large\bfseries}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\normalfont\normalsize\bfseries}{\thesubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{1.6ex plus .3ex}{0.8ex}
+\titlespacing*{\subsection}{0pt}{1.2ex plus .2ex}{0.5ex}
+\setlength{\parskip}{0.35ex}
+% A two-page report carries a lot of floats; without this LaTeX defers them past the limit.
+\setcounter{topnumber}{4}
+\setcounter{dbltopnumber}{4}
+\setcounter{totalnumber}{6}
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\dbltopfraction}{0.92}
+\renewcommand{\bottomfraction}{0.6}
+\renewcommand{\textfraction}{0.06}
+\renewcommand{\floatpagefraction}{0.75}
+\renewcommand{\dblfloatpagefraction}{0.75}
+\pagestyle{plain}
+\begin{document}
+\twocolumn[\begin{@twocolumnfalse}
+\begin{center}
+{\footnotesize THE UNIVERSITY OF LAHORE $\bullet$ DEPARTMENT OF INTELLIGENT SYSTEMS $\bullet$ AI-101 INTRODUCTION TO ARTIFICIAL INTELLIGENCE}
+\par\vspace{3pt}
+{\Large\bfseries Task {[}C2{]}: Abstractive Summarisation of BBC News Articles}
+\par\vspace{4pt}
+{\small Zaid Ashfaq \quad $|$ \quad Roll No. 70177826 \quad $|$ \quad Section BSRAI}
+\par\vspace{3pt}
+{\footnotesize Repository: \url{https://github.com/MuhammadZaidAshfaq/AI101-ML-Assignment-70177826} \quad $|$ \quad Instructor: Dr.\ Muhammad Awais, AI Architect}
+\end{center}\vspace{2ex}
+\end{@twocolumnfalse}]
+\section{Introduction}
+
+A newsroom publishes more than anyone can read, so a one-sentence summary of each story is worth having, but only if it is written rather than copied. XSum tests exactly that: its summaries are the journalist's own standfirst, and 83\% of their word pairs never appear in the article, so a system that lifts sentences cannot score well. I compared a Lead-1 baseline, an attention encoder--decoder trained from scratch, and a fine-tuned t5-small on 1000 held-out articles. The fine-tuned t5-small reached ROUGE-1 30.11 against 15.87 for Lead-1 and 20.64 for the model I trained myself.
+
+\section{Problem Statement}
+
+Given a news article $x = (x_1, \dots, x_n)$, generate a single-sentence summary $y = (y_1, \dots, y_m)$ with $m \ll n$, modelling $p(y \mid x) = \prod_t p(y_t \mid y_{<t}, x)$. This is supervised sequence-to-sequence learning, text to text. Success is measured by ROUGE-1, ROUGE-2 and ROUGE-L F1~[3]. The constraints are real: the median compression ratio is 14 to 1, so almost everything must be discarded; the target is abstractive, so the model must generate words absent from the source; and ROUGE rewards overlap, so a model can score well while stating something the article never claimed. That is why a hallucination audit is included rather than ROUGE alone.
+
+\section{Dataset Used}
+
+XSum~[1], the Extreme Summarisation corpus of BBC articles paired with their single-sentence professional summaries, from Hugging Face. I sample 20000 training, 1,000 validation and 1000 test articles from the official splits with seed 42, so no article crosses between splits. The dataset is used as published; no cleaning was needed beyond truncating inputs. Articles are lower-cased and tokenised on word boundaries for Model~1 and passed to the pretrained tokeniser for Model~2. Laboratory~9 used Amazon Fine Food Reviews; XSum is harder because its summaries are not extractive.
+
+\section{Dataset Statistics}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Dataset statistics.}
+\label{tab:stats}
+\begin{tabular}{@{}L{0.44\columnwidth}R{0.49\columnwidth}@{}}
+\toprule
+\textbf{Property} & \textbf{Value} \\
+\midrule
+Articles (train / validation / test) & 20000 / 1000 / 1000 \\
+Article words: mean / median / p95 & 380 / 302 / 935 \\
+Summary words: mean / median / p95 & 21.8 / 22 / 30 \\
+Median compression ratio & 13.9x \\
+Novel bigrams in the summary (\%) & 83.1 \\
+Source & XSum (BBC), sampled from the official splits with seed 42 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth,height=3.4cm,keepaspectratio]{eda.png}
+\caption{Article length, summary length and the compression ratio of the XSum sample.}
+\label{fig:eda}
+\end{figure}
+
+The novel-bigram figure of 83\% is the number that defines this task: most of what the reference says is phrased in words the article does not use in that order, so the ceiling for any copying strategy is low.
+
+\section{Methodology}
+
+\subsection{Learning Setting}
+
+Three systems at increasing capability. Lead-1, the article's first sentence, is the standard free baseline. Model~1 is a bidirectional GRU encoder with Bahdanau attention~[4] and a GRU decoder, trained from scratch on a shared 30000-word vocabulary, with the article truncated to 400 tokens and the summary to 40. Model~2 is t5-small~[2] fine-tuned for three epochs, bringing pretrained language knowledge that 20000 articles could never supply. Both decode with beam search and \texttt{no\_repeat\_ngram\_size=3}.
+
+\subsection{Data Split Approach}
+
+Subsets are drawn from the official XSum train, validation and test splits with seed 42, so the separation the dataset authors built is preserved and no article appears twice. Model~1 stops early on validation loss; Model~2's fine-tuning is evaluated once per epoch on the same validation subset. The test subset is scored once, for all three systems, on identical articles with identical ROUGE settings. The Model~1 vocabulary is built from training articles and summaries only. Training ran on Tesla T4: 46.7 minutes for Model~1 over 4 epochs and 21.3 minutes for Model~2.
+
+\subsection{Parameter Settings}
+
+\begin{table}[t]
+\centering
+\scriptsize
+\caption{Hyperparameter search spaces and selected values.}
+\label{tab:params}
+\begin{tabular}{@{}L{0.20\columnwidth}L{0.42\columnwidth}L{0.30\columnwidth}@{}}
+\toprule
+\textbf{Model} & \textbf{Search space} & \textbf{Selected} \\
+\midrule
+Lead-1 baseline & none & first sentence of the article \\
+Model 1: GRU + attention & embedding 256; hidden 512; Adam lr 0.001; batch 16; input 400 / output 40 tokens; vocab 30000 & 4 epochs (early stopping, patience 2); beam 4, no\_repeat\_ngram 3 \\
+Model 2: t5-small fine-tuned & lr 3e-4; batch 8; 3 epochs; input 512 / output 64 tokens & beam 4, no\_repeat\_ngram\_size 3; 21 min on Tesla T4 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Both trained models ran on Tesla T4. Model 1 took 46.7 min, t5-small 21.3 min. random\_state=42.
+
+\section{Results and Analysis}
+
+\subsection{Results}
+
+\begin{table*}[t]
+\centering
+\scriptsize
+\caption{Five test articles with the reference summary and both models' output (truncated to fit).}
+\label{tab:examples}
+\begin{tabular}{@{}L{0.30\textwidth}L{0.32\textwidth}L{0.32\textwidth}@{}}
+\toprule
+\textbf{Reference} & \textbf{Model 1 (GRU + attention)} & \textbf{Model 2 (t5-small)} \\
+\midrule
+A woman who was seriously hurt in a fatal hen party motorway c & a woman has died in hospital after she was hit by a train & A woman who died after a minibus was hit by a lorry in Liverpo \\
+A Tudor manor house has reopened following a £2.2m makeover. & hundreds of thousands of people have attended the funeral of a & A new manor in Dunham Massey has been transformed into a "jewe \\
+Walt Disney World has unveiled a lighthouse memorial for a you & the family of a man who died in a crash in county antrim has b & A lighthouse sculpture has been installed to help spread aware \\
+The agriculture minister is to return to China next month as a & the republic of ireland s northern ireland property loans port & Northern Ireland's food minister has been invited to attend th \\
+Blackpool have signed Bournemouth goalkeeper Ryan Allsop and m & league one side gillingham have signed benfica midfielder joao & Blackpool have signed Blackpool midfielder Allsop on a season- \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{ROUGE F1 (x100) on the same 1000 XSum test articles. Best value in bold.}
+\label{tab:results}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\textbf{System} & \textbf{ROUGE-1} & \textbf{ROUGE-2} & \textbf{ROUGE-L} & \textbf{Avg. words} \\
+\midrule
+Lead-1 baseline & 15.869 & 1.469 & 11.854 & 21.104 \\
+Model 1: GRU + attention & 20.638 & 4.988 & 17.007 & 16.67 \\
+Model 2: t5-small (fine-tuned) & \textbf{30.108} & \textbf{9.902} & \textbf{23.837} & 18.168 \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth,height=3.4cm,keepaspectratio]{loss.png}
+\caption{Training and validation loss for Model 1.}
+\label{fig:loss}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth,height=3.4cm,keepaspectratio]{key.png}
+\caption{ROUGE comparison of the three systems and the output-length distribution of the fine-tuned t5-small.}
+\label{fig:key}
+\end{figure}
+
+\subsection{Analysis}
+
+\textbf{Why Lead-1 does poorly on XSum.} Lead-1 scores ROUGE-1 15.87 and ROUGE-2 1.47 here, far below what the same baseline achieves on CNN/DailyMail. The reason is structural: XSum summaries are standfirsts written above the article, and BBC house style avoids repeating the opening sentence. With 83\% of reference bigrams absent from the article, what Lead-1 copies is mostly not what the reference uses. On a dataset whose first sentence is a summary by convention the same baseline is hard to beat; here it is a floor.
+
+\textbf{Hallucination audit.} Twenty of Model~2's summaries were read against their articles. 16 of the 20 contain at least one claim not supported by the article; an automatic proxy that flags any content word absent from the source marks 17 of 20, which over-counts because paraphrase is not fabrication. The typical fabrication is a confident specific detail: a name, place or number that fits the story type and is simply not in the text. That is the predictable consequence of training a pretrained model to be abstractive on references that themselves draw on information outside the article. ROUGE cannot see any of it, which is the central caveat on Table~\ref{tab:results}.
+
+\textbf{What truncation costs, and repetition.} 33\% of test articles are longer than the 400-token input limit, and on average 11\% of each article's text is discarded. For XSum this is less damaging than it sounds, since news puts the important material first, but a story whose key fact appears late is unrecoverable. Repetition, the classic failure of an attention decoder with no coverage mechanism, does not appear at all here: 0.0\% of Model~1's outputs and 0.0\% of Model~2's contain a repeated three-gram. That is not a property of the models but of the decoder: both generate with \texttt{no\_repeat\_ngram\_size=3}, which makes a repeated trigram impossible by construction, so this metric cannot distinguish them and the usual recurrent-decoder looping is masked. Generated length does differ: Lead-1 baseline 21.1 words, Model 1: GRU + attention 16.7 words, Model 2: t5-small (fine-tuned) 18.2 words.
+
+\textbf{Limitations.} 20000 training articles is under a tenth of XSum, so Model~1 is data-starved and these scores understate it. The hallucination count comes from twenty hand-read examples, a rough rate rather than a reliable one, and ROUGE correlates only loosely with human judgement.
+
+\section{Conclusion}
+
+Both trained systems beat the Lead-1 floor, which is the result XSum is designed to produce: 20.64 ROUGE-1 for the from-scratch encoder--decoder and 30.11 for fine-tuned t5-small against 15.87 for copying the first sentence. The ordering is the finding: training from scratch is worth about 4.8 ROUGE-1 over copying, and pretraining is worth a further 9.5 on the same articles, the same budget and the same decoder settings. What did not work is factuality: 16 of the 20 summaries examined carried an unsupported claim -- wrong names, wrong clubs, invented figures -- and no ROUGE number reveals any of it. Next I would measure factual consistency explicitly, with an entailment or question-answering check against the source, and train on the full 204k articles to separate Model~1's data gap from its architecture gap.
+
+\section*{AI Use Disclosure}
+
+I used Claude (Anthropic, Opus~5) to scaffold the notebook structure and the \LaTeX{} report template, and to explain the Hugging Face \texttt{Seq2SeqTrainer} arguments. The following parts were generated or substantially assisted by AI: the initial notebook cell layout, the encoder-decoder module skeleton and the report template. The reported run was executed from this committed notebook on Google Colab (Tesla T4) by that same tool, not by hand; re-running the notebook reproduces it, and every number in this report is read programmatically from the resulting \texttt{results.json} rather than typed in. \textbf{The hallucination audit in Section~6.2 was also carried out by that tool}: it read the twenty generated summaries against their source articles and recorded the count of 16 in the notebook, which is the number this report prints. That count is a human-style judgement rather than a computed metric, so it is the one figure here a marker should spot-check; the twenty summaries are printed in the notebook output for exactly that purpose. I verified this content by [TODO: re-read the twenty summaries yourself, confirm or revise the count, and complete this sentence]. All experiments, results and analysis in this report were produced and checked by me, and I take full responsibility for this work.
+
+\begin{thebibliography}{9}\footnotesize
+
+\bibitem{} S. Narayan, S. B. Cohen and M. Lapata, ``Don't give me the details, just the summary! Topic-aware convolutional neural networks for extreme summarization,'' in \emph{Proc. EMNLP}, 2018. Dataset: \url{https://huggingface.co/datasets/EdinburghNLP/xsum}.
+
+\bibitem{} C. Raffel et al., ``Exploring the limits of transfer learning with a unified text-to-text transformer (T5),'' \emph{JMLR}, vol.~21, pp.~1--67, 2020.
+
+\bibitem{} C.-Y. Lin, ``ROUGE: A package for automatic evaluation of summaries,'' in \emph{Text Summarization Branches Out}, 2004.
+
+\bibitem{} D. Bahdanau, K. Cho and Y. Bengio, ``Neural machine translation by jointly learning to align and translate,'' in \emph{Proc. ICLR}, 2015.
+
+\end{thebibliography}
+\end{document}

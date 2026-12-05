@@ -65,8 +65,6 @@ def render(R, H):
     # only be placed at the top of a page and the tables would otherwise claim every slot
     # and push the figures onto a third page. They are discussed in Section 6.
     out.append(H["figure"]("key.png", R["fig_captions"]["key"], "key", star=True, maxheight="3.0cm"))
-    if "examples" in R.get("figs", {}):
-        out.append(H["figure"]("examples.png", R["fig_captions"]["examples"], "examples", star=True, maxheight="6.0cm"))
     out.append(H["stats_table"](R["stats"]))
     out.append(t(R["extra_tables"][0], "extra0", R["extra_tables"][0]["caption"]))
     # The brief requires the loss curve, the attention heat-map and the ten examples. The
@@ -173,6 +171,12 @@ def render(R, H):
         f"order of expected effect: a lower learning rate with warmup, SentencePiece with about "
         f"8k merges, and fine-tuning MarianMT for one epoch on the same subset."
     )
+
+    # The ten-example table is a full-width figure that needs its natural height to stay
+    # readable, so it is declared last: the analysis keeps pages 1-2 and the table floats to
+    # the end rather than squeezing the prose.
+    if "examples" in R.get("figs", {}):
+        out.append(H["figure"]("examples.pdf", R["fig_captions"]["examples"], "examples", star=True))
 
     out.append(r"\section*{AI Use Disclosure}")
     out.append(DISCLOSURE)

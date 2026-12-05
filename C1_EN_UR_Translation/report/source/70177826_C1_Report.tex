@@ -62,13 +62,6 @@ OPUS-100~[1], English--Urdu, from Hugging Face (CC~BY~4.0): a web-collected corp
 \label{fig:key}
 \end{figure*}
 
-\begin{figure*}[!t]
-\centering
-\includegraphics[width=\textwidth,height=6.0cm,keepaspectratio]{examples.png}
-\caption{Ten test sentences with the reference, Model 1 (beam k=4) and MarianMT. Urdu is rendered as an image because pdflatex cannot typeset Nastaliq.}
-\label{fig:examples}
-\end{figure*}
-
 \begin{table}[t]
 \centering
 \footnotesize
@@ -191,6 +184,13 @@ Model 2: MarianMT (pretrained) & \textbf{26.734} & \textbf{43.992} \\
 \section{Conclusion}
 
 The pipeline works end to end, but the model itself does not translate: 5.11 BLEU and 19.65 chrF against MarianMT's 26.73 and 43.99. The attention maps show why -- the alignment collapsed onto the first source token, so the decoder produces Urdu-shaped text without conditioning on the English. Validation loss bottomed early and rose for three straight epochs, so the run did not stop too soon; more epochs would have overfitted further, not fixed the alignment. 59794 pairs and 19 minutes are not enough to learn attention from scratch here. In order of expected effect: a lower learning rate with warmup, SentencePiece with about 8k merges, and fine-tuning MarianMT for one epoch on the same subset.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{examples.pdf}
+\caption{Ten test sentences with the reference, Model 1 (beam k=4) and MarianMT. Urdu is rendered as an image because pdflatex cannot typeset Nastaliq.}
+\label{fig:examples}
+\end{figure*}
 
 \section*{AI Use Disclosure}
 

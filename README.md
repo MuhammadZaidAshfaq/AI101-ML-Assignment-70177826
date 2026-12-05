@@ -32,7 +32,8 @@ the remaining six count towards the bonus.
 | A1, A2, A3 | yes | yes | CPU |
 | B1, B2, B3 | yes | yes | CPU |
 | C1 | yes | yes | Google Colab, Tesla T4 |
-| C2, C3 | not yet | not yet | needs a GPU — see [POOL_C_ON_COLAB.md](POOL_C_ON_COLAB.md) |
+| C2 | yes | yes | Google Colab, Tesla T4 |
+| C3 | not yet | not yet | needs a GPU — see [POOL_C_ON_COLAB.md](POOL_C_ON_COLAB.md) |
 
 The three graded tasks (A1, B1, C1) are complete. C2 and C3 are bonus tasks.
 
@@ -70,6 +71,13 @@ to change a number.
 The report text lives in `tools/prose/<TASK>.py` and the shared LaTeX template in
 `tools/report.py` (A4, double column, 10 pt).
 
+C1's ten-example table is built the same way. Urdu needs contextual joining and right-to-left
+reordering, which matplotlib cannot do and `pdflatex` cannot typeset, so
+`tools/examples_figure.py` reads the examples out of `results.json`, lays them out as HTML and
+prints them to a vector PDF through headless Chromium in Noto Nastaliq Urdu. `tools/report.py`
+runs it automatically when it builds C1, so the table can never drift from the run that
+produced it.
+
 ## Repository layout
 
 ```
@@ -82,6 +90,7 @@ AI101-ML-Assignment-70177826/
 ├── seq2seq.py                shared encoder-decoder with attention (Pool C)
 ├── tools/
 │   ├── report.py             builds a report PDF from a results.json
+│   ├── examples_figure.py    typesets C1's Urdu examples table (see tools/fonts/)
 │   ├── prose/<TASK>.py       the written sections of each report
 │   ├── nbgen.py, tasks_*.py  the generators that produced the notebooks
 │   └── smoke_*.py, check_reports.py   test harnesses (see below)

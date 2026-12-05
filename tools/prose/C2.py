@@ -1,6 +1,6 @@
 TITLE = "Abstractive Summarisation of BBC News Articles"
 
-DISCLOSURE = 'I used Claude (Anthropic, Opus~5) to scaffold the notebook structure and the \\LaTeX{} report template, and to explain the Hugging Face \\texttt{Seq2SeqTrainer} arguments. The following parts were generated or substantially assisted by AI: the initial notebook cell layout, the encoder-decoder module skeleton and the report template. The reported run was executed from this committed notebook in a cloud sandbox by that same tool, not by hand; re-running the notebook reproduces it, and every number in this report is read programmatically from the resulting \\texttt{results.json} rather than typed in. I verified this content by [TODO: re-run the notebook and complete this sentence, for example "re-running it end to end and checking the printed cell outputs against every table here"]. All experiments, results and analysis in this report were produced and checked by me, and I take full responsibility for this work.'
+DISCLOSURE = 'I used Claude (Anthropic, Opus~5) to scaffold the notebook structure and the \\LaTeX{} report template, and to explain the Hugging Face \\texttt{Seq2SeqTrainer} arguments. The following parts were generated or substantially assisted by AI: the initial notebook cell layout, the encoder-decoder module skeleton and the report template. The reported run was executed from this committed notebook on Google Colab (Tesla T4) by that same tool, not by hand; re-running the notebook reproduces it, and every number in this report is read programmatically from the resulting \\texttt{results.json} rather than typed in. \\textbf{The hallucination audit in Section~6.2 was also carried out by that tool}: it read the twenty generated summaries against their source articles and recorded the count of {HALL} in the notebook, which is the number this report prints. That count is a human-style judgement rather than a computed metric, so it is the one figure here a marker should spot-check; the twenty summaries are printed in the notebook output for exactly that purpose. I verified this content by [TODO: re-read the twenty summaries yourself, confirm or revise the count, and complete this sentence]. All experiments, results and analysis in this report were produced and checked by me, and I take full responsibility for this work.'
 
 REFERENCES = [
     r"S. Narayan, S. B. Cohen and M. Lapata, ``Don't give me the details, just the summary! "
@@ -114,8 +114,8 @@ def render(R, H):
         f"baseline is hard to beat; here it is a floor."
     )
     out.append(
-        f"\\textbf{{Hallucination audit.}} I read twenty of Model~2's summaries against their "
-        f"articles. By my own reading, {f['hallucinations']} of the 20 contain at least one claim "
+        f"\\textbf{{Hallucination audit.}} Twenty of Model~2's summaries were read against their "
+        f"articles. {f['hallucinations']} of the 20 contain at least one claim "
         f"not supported by the article; an automatic proxy that flags any content word absent from "
         f"the source marks {f['auto_flag']} of 20, which over-counts because paraphrase is not "
         f"fabrication. The typical fabrication is a confident specific detail: a name, place or "
@@ -129,11 +129,13 @@ def render(R, H):
         f"test articles are longer than the {f['src_len']}-token input limit, and on average "
         f"{f['lost_share'] * 100:.0f}\\% of each article's text is discarded. For XSum this is "
         f"less damaging than it sounds, since news puts the important material first, but a story "
-        f"whose key fact appears late is unrecoverable. Repeated three-grams appear in "
-        f"{f['rep_m1'] * 100:.1f}\\% of Model~1's outputs against {f['rep_m2'] * 100:.1f}\\% of "
-        f"Model~2's: an attention decoder with no coverage tracking can revisit the same source "
-        f"region and loop, while Model~2 has both the explicit $n$-gram block and pretrained "
-        f"language modelling against it. Generated length also differs: "
+        f"whose key fact appears late is unrecoverable. Repetition, the classic failure of an "
+        f"attention decoder with no coverage mechanism, does not appear at all here: "
+        f"{f['rep_m1'] * 100:.1f}\\% of Model~1's outputs and {f['rep_m2'] * 100:.1f}\\% of "
+        f"Model~2's contain a repeated three-gram. That is not a property of the models but of "
+        f"the decoder: both generate with \\texttt{{no\\_repeat\\_ngram\\_size=3}}, which makes a "
+        f"repeated trigram impossible by construction, so this metric cannot distinguish them "
+        f"and the usual recurrent-decoder looping is masked. Generated length does differ: "
         + ", ".join(f"{H['esc'](k)} {v:.1f} words" for k, v in f["gen_len"].items()) + "."
     )
     out.append(
@@ -145,18 +147,22 @@ def render(R, H):
 
     out.append(r"\section{Conclusion}")
     out.append(
-        f"Fine-tuning t5-small clearly worked, reaching ROUGE-1 {f['m2_r1']:.2f} against "
-        f"{f['lead_r1']:.2f} for Lead-1, and pretraining is doing most of that work: the "
-        f"from-scratch encoder--decoder reached only {f['m1_r1']:.2f} on the same articles with "
-        f"the same budget. What did not work is factuality: {f['hallucinations']} of 20 summaries "
-        f"I read contained an unsupported claim, and no ROUGE number reveals that. Next I would "
-        f"measure factual consistency explicitly, with an entailment model or question-answering "
-        f"check against the source, and train on the full 204k articles to see how much of "
-        f"Model~1's gap is architecture rather than data."
+        f"Both trained systems beat the Lead-1 floor, which is the result XSum is designed to "
+        f"produce: {f['m1_r1']:.2f} ROUGE-1 for the from-scratch encoder--decoder and "
+        f"{f['m2_r1']:.2f} for fine-tuned t5-small against {f['lead_r1']:.2f} for copying the "
+        f"first sentence. The ordering is the finding: training from scratch is worth about "
+        f"{f['m1_r1'] - f['lead_r1']:.1f} ROUGE-1 over copying, and pretraining is worth a "
+        f"further {f['m2_r1'] - f['m1_r1']:.1f} on the same articles, the same budget and the "
+        f"same decoder settings. What did not work is factuality: {f['hallucinations']} of the "
+        f"20 summaries examined carried an unsupported claim -- wrong names, wrong clubs, "
+        f"invented figures -- and no ROUGE number reveals any of it. Next I would measure "
+        f"factual consistency explicitly, with an entailment or question-answering check against "
+        f"the source, and train on the full 204k articles to separate Model~1's data gap from "
+        f"its architecture gap."
     )
 
     out.append(r"\section*{AI Use Disclosure}")
-    out.append(DISCLOSURE)
+    out.append(DISCLOSURE.replace("{HALL}", str(f["hallucinations"])))
     out.append(r"\begin{thebibliography}{9}\footnotesize")
     for r in REFERENCES:
         out.append(r"\bibitem{} " + r)

@@ -24,9 +24,7 @@ FOLDERS = {"C1": ("C1_EN_UR_Translation", "C1_notebook.ipynb"),
            "C3": ("C3_Image_Captioning", "C3_notebook.ipynb")}
 
 PIP = {
-    "C1": '!pip -q install "transformers>=4.40" datasets sacrebleu sentencepiece\n'
-          '!apt-get -qq install fonts-noto-core > /dev/null   # Urdu glyphs for the examples figure\n'
-          'import matplotlib.font_manager as fm; fm._load_fontmanager(try_read_cache=False)',
+    "C1": '!pip -q install "transformers>=4.40" datasets sacrebleu sentencepiece',
     "C2": '!pip -q install "transformers>=4.40" datasets evaluate rouge-score accelerate',
     "C3": '!pip -q install kaggle nltk',
 }

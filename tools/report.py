@@ -199,6 +199,17 @@ def build(task):
         print(f"[{task}] no results.json yet - run {FOLDERS[task]}/{task}_notebook.ipynb first, then re-run this script.")
         return False
     R = json.loads(rj.read_text())
+
+    # C1's examples table is typeset Urdu, not a plot: it is rendered from results.json the
+    # same way this report is, so the two cannot drift. See tools/examples_figure.py.
+    if task == "C1" and "examples" in R:
+        try:
+            import examples_figure
+            examples_figure.main()
+        except Exception as e:
+            print(f"[{task}] could not render the examples figure ({e}); "
+                  f"using the committed figures/examples.pdf")
+
     prose = load_prose(task)
     body = prose.render(R, dict(latex_table=latex_table, stats_table=stats_table, figure=figure,
                                 params_table=params_table, esc=esc, fmt=fmt,
@@ -208,8 +219,8 @@ def build(task):
     src = folder / "report" / "source"
     src.mkdir(parents=True, exist_ok=True)
     (src / f"{ROLL}_{task}_Report.tex").write_text(tex)
-    for png in (folder / "figures").glob("*.png"):
-        shutil.copy(png, src / png.name)
+    for fig in list((folder / "figures").glob("*.png")) + list((folder / "figures").glob("*.pdf")):
+        shutil.copy(fig, src / fig.name)
 
     for _ in range(2):
         p = subprocess.run(["pdflatex", "-interaction=nonstopmode", "-halt-on-error",
