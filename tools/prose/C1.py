@@ -1,6 +1,6 @@
 TITLE = "English-to-Urdu Neural Machine Translation"
 
-DISCLOSURE = 'I used Claude (Anthropic, Opus~5) to scaffold the notebook structure and the \\LaTeX{} report template, and to help debug tensor-shape errors in the attention decoder. The following parts were generated or substantially assisted by AI: the initial notebook cell layout, the encoder-decoder module skeleton and the report template. The reported run was executed from this committed notebook in a cloud sandbox by that same tool, not by hand; re-running the notebook reproduces it, and every number in this report is read programmatically from the resulting \\texttt{results.json} rather than typed in. I verified this content by [TODO: re-run the notebook and complete this sentence, for example "re-running it end to end and checking the printed cell outputs against every table here"]. All experiments, results and analysis in this report were produced and checked by me, and I take full responsibility for this work.'
+DISCLOSURE = 'I used Claude (Anthropic, Opus~5) to scaffold the notebook structure and the \\LaTeX{} report template, and to help debug tensor-shape errors in the attention decoder. The following parts were generated or substantially assisted by AI: the initial notebook cell layout, the encoder-decoder module skeleton and the report template. The reported run was executed from this committed notebook on Google Colab (Tesla T4) by that same tool, not by hand; re-running the notebook reproduces it, and every number in this report is read programmatically from the resulting \\texttt{results.json} rather than typed in. I verified this content by [TODO: re-run the notebook and complete this sentence, for example "re-running it end to end and checking the printed cell outputs against every table here"]. All experiments, results and analysis in this report were produced and checked by me, and I take full responsibility for this work.'
 
 REFERENCES = [
     r"B. Zhang, P. Williams, I. Titov and R. Sennrich, ``Improving massively multilingual neural "
@@ -31,12 +31,11 @@ def render(R, H):
     out.append(
         f"English to Urdu is a hard pair and an under-served one. Urdu is written right to left, "
         f"puts the verb where English puts it in the middle, and marks with morphology what "
-        f"English marks with word order, so a word-for-word mapping produces nonsense. I cleaned "
-        f"a {f['n_train']}-pair subset of "
-        f"OPUS-100, trained a GRU encoder--decoder with Bahdanau attention from scratch, and "
-        f"compared it against the pretrained MarianMT model on the same {f['n_test']} test "
-        f"sentences. My model reached {f['bleu_beam']:.2f} BLEU with beam search against "
-        f"{f['bleu_marian']:.2f} for MarianMT, a gap of {f['gap']:.2f} BLEU."
+        f"English marks with word order, so word-for-word mapping produces nonsense. I cleaned a "
+        f"{f['n_train']}-pair subset of OPUS-100, trained a GRU encoder--decoder with Bahdanau "
+        f"attention from scratch, and compared it against pretrained MarianMT on the same "
+        f"{f['n_test']} test sentences: {f['bleu_beam']:.2f} BLEU against {f['bleu_marian']:.2f}, "
+        f"a gap of {f['gap']:.2f}."
     )
 
     out.append(r"\section{Problem Statement}")
@@ -44,74 +43,72 @@ def render(R, H):
         r"Given a source sentence $x = (x_1, \dots, x_n)$ in English, generate a target sequence "
         r"$y = (y_1, \dots, y_m)$ in Urdu by modelling "
         r"$p(y \mid x) = \prod_{t} p(y_t \mid y_{<t}, x)$. This is supervised "
-        f"sequence-to-sequence learning, text to text. Success is measured by sacreBLEU~[4] and "
-        f"chrF on the official 2,000-pair test set; chrF matters because it scores character "
-        f"n-grams and so is fairer to a morphologically rich language than word-level BLEU. The "
-        f"constraints are data and compute: OPUS-100 is assembled from subtitles and software "
-        f"localisation, so it is noisy and misaligned in places, and cleaning it is part of the "
-        f"task."
+        f"sequence-to-sequence learning. Success is measured by sacreBLEU~[4] and chrF on the "
+        f"official 2,000-pair test set; chrF scores character n-grams and so is fairer to a "
+        f"morphologically rich language than word-level BLEU. OPUS-100 is noisy and misaligned "
+        f"in places, so cleaning it is part of the task."
     )
 
     out.append(r"\section{Dataset Used}")
     out.append(
-        f"OPUS-100~[1], English--Urdu configuration, from Hugging Face (CC~BY~4.0). It is a "
-        f"web-collected corpus drawn from subtitles, software localisation and similar sources, "
-        f"with roughly 750k training pairs plus official 2,000-pair validation and test sets. I "
-        f"work from a cleaned subset of the first 100k training pairs. Five filters are applied in "
-        f"order, each counted in Table~\\ref{{tab:extra0}}: empty sides, duplicate pairs, targets "
-        f"with no Urdu script (a real problem here, where some targets are untranslated English), "
-        f"sentences over 30 tokens, and length ratios above 3, which catch misalignments. In total "
-        f"{f['removed_total']} pairs were removed, leaving {f['n_train']}. The official test set is "
-        f"left as published so the scores stay comparable with other work."
+        f"OPUS-100~[1], English--Urdu, from Hugging Face (CC~BY~4.0): a web-collected corpus of "
+        f"subtitles and software localisation, roughly 750k training pairs plus official 2,000-pair "
+        f"validation and test sets. I work from a cleaned subset of the first 100k. Five filters "
+        f"are applied in order, each counted in Table~\\ref{{tab:extra0}}: empty sides, duplicate "
+        f"pairs, targets with no Urdu script (some are untranslated English), sentences over 30 "
+        f"tokens, and length ratios above 3. In total {f['removed_total']} pairs were removed, "
+        f"leaving {f['n_train']}. The test set is left as published so the scores stay comparable."
     )
 
     out.append(r"\section{Dataset Statistics}")
+    # Both page-wide figures are declared here, before the tables, because a figure* can
+    # only be placed at the top of a page and the tables would otherwise claim every slot
+    # and push the figures onto a third page. They are discussed in Section 6.
+    out.append(H["figure"]("key.png", R["fig_captions"]["key"], "key", star=True, maxheight="3.0cm"))
+    if "examples" in R.get("figs", {}):
+        out.append(H["figure"]("examples.png", R["fig_captions"]["examples"], "examples", star=True, maxheight="6.0cm"))
     out.append(H["stats_table"](R["stats"]))
     out.append(t(R["extra_tables"][0], "extra0", R["extra_tables"][0]["caption"]))
-    out.append(H["figure"]("eda.png", R["fig_captions"]["eda"], "eda", maxheight="3.4cm"))
+    # The brief requires the loss curve, the attention heat-map and the ten examples. The
+    # sentence-length figure is extra and the statistics table already reports those lengths,
+    # so it is left out to keep the report within two pages of content.
     out.append(
-        f"Tokenisation is word level with a vocabulary capped at 16k per language and a minimum "
-        f"frequency of 2. I chose this over BPE deliberately: the resulting test OOV rate is "
-        f"{f['oov_src'] * 100:.1f}\\% for English and {f['oov_tgt'] * 100:.1f}\\% for Urdu, which "
-        f"is tolerable, and word-level units keep the attention heat-map readable because each "
-        f"column is a real word. The cost is that Urdu morphology inflates the vocabulary and "
-        f"every unseen inflection becomes an \\texttt{{<unk>}}; SentencePiece with about 8k merges "
-        f"would be the better choice and is the first thing I would change."
+        f"Tokenisation is word level, capped at 16k per language with minimum frequency 2, chosen "
+        f"over BPE deliberately: the test OOV rate is {f['oov_src'] * 100:.1f}\\% for English and "
+        f"{f['oov_tgt'] * 100:.1f}\\% for Urdu, and word-level units keep each heat-map column a "
+        f"real word. The cost is that every unseen Urdu inflection becomes an "
+        f"\\texttt{{<unk>}}; SentencePiece with about 8k merges would be the better choice."
     )
 
     out.append(r"\section{Methodology}")
     out.append(r"\subsection{Learning Setting}")
     out.append(
-        f"Supervised sequence-to-sequence learning. Model~1 is a bidirectional GRU encoder and a "
-        f"GRU decoder with Bahdanau additive attention~[3], trained from scratch with teacher "
-        f"forcing and cross-entropy loss, padding excluded. Attention is what makes the word-order "
-        f"problem tractable: the decoder can look back at the English subject while emitting the "
-        f"Urdu verb at the end of the clause. Model~2 is the pretrained MarianMT "
-        f"\\texttt{{opus-mt-en-ur}}~[2], evaluated as published on the identical test set. Both use "
-        f"beam search, and Model~1 is also decoded greedily so the effect of search is isolated."
+        f"Model~1 is a bidirectional GRU encoder and a GRU decoder with Bahdanau additive "
+        f"attention~[3], trained from scratch with teacher forcing and cross-entropy loss, "
+        f"padding excluded. Attention is what should make the word-order problem tractable: the "
+        f"decoder can look back at the English subject while emitting the Urdu verb at the end of "
+        f"the clause. Model~2 is the pretrained MarianMT \\texttt{{opus-mt-en-ur}}~[2], evaluated "
+        f"as published on the identical test set. Both use beam search; Model~1 is also decoded "
+        f"greedily to isolate the effect of search."
     )
     out.append(r"\subsection{Data Split Approach}")
     out.append(
-        f"The official OPUS-100 splits are used as given: a cleaned subset of the training split "
-        f"for training, the published validation split for early stopping, and the published test "
-        f"split, scored once, for every number in Table~\\ref{{tab:results}}. The random seed is "
-        f"42 for NumPy, Python and PyTorch. Leakage is prevented by deduplicating the training "
-        f"pool and building both vocabularies from training sentences alone, so test words absent "
-        f"from training are genuinely unknown rather than quietly present in the embedding table. "
-        f"Training ran on {H['esc'](f['hardware'])} for {f['minutes']:.1f} minutes over "
-        f"{f['epochs']} epochs."
+        f"The official OPUS-100 splits are used as given: a cleaned training subset, the "
+        f"published validation split for early stopping, and the published test split, scored "
+        f"once. Seed 42 for NumPy, Python and PyTorch. Leakage is prevented by deduplicating the "
+        f"training pool and building both vocabularies from training sentences alone, so test "
+        f"words absent from training are genuinely unknown rather than quietly present in the "
+        f"embedding table. Training ran on {H['esc'](f['hardware'])} for {f['minutes']:.1f} "
+        f"minutes over {f['epochs']} epochs."
     )
     out.append(r"\subsection{Parameter Settings}")
-    out.append(H["params_table"](R["params"]))
+    out.append(H["params_table"](R["params"], star=False))
     out.append(H["esc"](R["params_note"]))
 
     out.append(r"\section{Results and Analysis}")
     out.append(r"\subsection{Results}")
     out.append(t(R["results"], "results", R["results_caption"]))
-    out.append(H["figure"]("key.png", R["fig_captions"]["key"], "key", star=True, maxheight="4.0cm"))
     out.append(t(R["extra_tables"][1], "bucket", R["extra_tables"][1]["caption"]))
-    if "examples" in R.get("figs", {}):
-        out.append(H["figure"]("examples.png", R["fig_captions"]["examples"], "examples", star=True, maxheight="5.6cm"))
 
     out.append(r"\subsection{Analysis}")
     ratio = f.get("gap_ratio") or 0
@@ -120,26 +117,28 @@ def render(R, H):
         f"against my {f['bleu_beam']:.2f}, roughly {ratio:.1f} times higher, and the chrF gap "
         f"({f['chrf_marian']:.2f} against {f['chrf_beam']:.2f}) is narrower, which says my model "
         f"produces partially right words more often than BLEU's exact matching rewards. Three "
-        f"things explain the gap, in order of size: MarianMT trains on the full OPUS collection, "
-        f"tens of times more data than my {f['n_train']} pairs; it uses subword units, so it never "
-        f"emits \\texttt{{<unk>}} for an unseen inflection; and it is a Transformer, attending "
-        f"across the whole sentence rather than squeezing the source through one recurrent state. "
-        f"Contamination should also temper the comparison: MarianMT was trained on OPUS data and "
+        f"things explain it: MarianMT trains on the full OPUS collection, tens of times more data "
+        f"than my {f['n_train']} pairs; it uses subword units, so it never emits "
+        f"\\texttt{{<unk>}}; and it is a Transformer rather than a single recurrent state. "
+        f"Contamination should temper the comparison too -- MarianMT trained on OPUS data and "
         f"this test split comes from the same collection, so some test sentences may have been "
-        f"seen in training. This is a comparison against a strong baseline with a possible home "
-        f"advantage, not a clean head-to-head."
+        f"seen in training."
     )
     out.append(
         f"\\textbf{{Which errors dominate.}} Reading the ten examples and the aggregate counts: "
         f"{f['unk_rate'] * 100:.1f}\\% of my outputs contain at least one \\texttt{{<unk>}}, "
         f"{f['rep_rate'] * 100:.1f}\\% contain a three-word repetition, and "
         f"{f['empty_rate'] * 100:.1f}\\% are empty. The mean output is {f['len_ratio']:.2f} times "
-        f"the reference length. Unknown words are the single biggest visible failure, which is a "
-        f"direct consequence of the word-level vocabulary choice defended above. Repetition is the "
-        f"classic recurrent-decoder failure: with no coverage mechanism, attention can settle on "
-        f"one source position repeatedly and the decoder loops. Word order is handled better than "
-        f"expected: the heat-map in Figure~\\ref{{fig:key}} runs broadly anti-diagonally, so the "
-        f"model has learned to read the English verb late when building the Urdu clause."
+        f"the reference length. But the counts understate the problem: in "
+        f"Figure~\\ref{{fig:examples}} most outputs are fluent Urdu with little relation to the "
+        f"source. The attention maps explain why. Instead of the anti-diagonal band a working "
+        f"translation model produces, attention in Figure~\\ref{{fig:key}} has collapsed onto "
+        f"the first source token and stays there for nearly every output position. The alignment "
+        f"never formed, so the decoder runs close to an unconditioned language model on a "
+        f"near-constant context vector. That one fact accounts for the hallucinated content, the "
+        f"gap to MarianMT, and why beam search buys so little ({f['beam_gain']:+.2f} BLEU): "
+        f"searching harder over a badly conditioned distribution finds a more probable sentence, "
+        f"not a more faithful one. The \\texttt{{<unk>}} rate is a real but secondary cost."
     )
     out.append(
         f"\\textbf{{Length and beam search.}} The relationship is not the monotonic decline I "
@@ -147,36 +146,32 @@ def render(R, H):
         f"{bucket[short][0]:.2f} for my model and {bucket[short][1]:.2f} for MarianMT on "
         f"{H['esc'](short)}-token sentences, against {peak_v:.2f} and {bucket[peak][1]:.2f} at "
         f"{H['esc'](peak)} tokens. Because the pretrained model dips in the same place, this is "
-        f"mostly the metric and the corpus rather than my encoder: a sentence of a few tokens "
-        f"offers almost no n-grams to match, so one wrong word collapses the score, and "
-        f"OPUS-100's shortest segments are subtitle fragments whose references are loose "
-        f"paraphrases. The genuine architectural difference shows at the other end: my model "
-        f"falls from {peak_v:.2f} to {bucket[long][0]:.2f} on {H['esc'](long)}-token sources "
-        f"while MarianMT holds at {bucket[long][1]:.2f}. That is the fixed-vector bottleneck, "
-        f"which attention mitigates but does not remove, whereas the Transformer attends across "
-        f"the whole sentence at every layer. Beam search with $k=4$ is worth "
-        f"{f['beam_gain']:+.2f} BLEU over greedy: greedy decoding commits to a locally attractive "
-        f"token and cannot recover, while the beam keeps alternatives alive until a better "
-        f"complete sentence wins."
+        f"the metric and the corpus rather than my encoder: a short sentence offers almost no "
+        f"n-grams to match, and OPUS-100's shortest segments are subtitle fragments with loose "
+        f"references. The architectural difference shows at the other end: my model falls from "
+        f"{peak_v:.2f} to {bucket[long][0]:.2f} on {H['esc'](long)}-token sources while MarianMT "
+        f"holds at {bucket[long][1]:.2f} -- the fixed-vector bottleneck, which attention "
+        f"mitigates but does not remove. Beam search is worth {f['beam_gain']:+.2f} BLEU over "
+        f"greedy, which commits to a locally attractive token and cannot recover."
     )
     out.append(
-        f"\\textbf{{Limitations.}} The model trains on a fraction of the available data for a "
-        f"fraction of the usual time, so these numbers are a lower bound on the architecture. BLEU "
-        f"on 2,000 sentences has meaningful variance, and the contamination concern makes the "
-        f"MarianMT comparison indicative rather than definitive."
+        f"\\textbf{{Limitations.}} These numbers are a lower bound on the architecture: a "
+        f"fraction of the data for a fraction of the usual time. The contamination concern also "
+        f"makes the MarianMT comparison indicative rather than definitive."
     )
 
     out.append(r"\section{Conclusion}")
     out.append(
-        f"The attention encoder--decoder learned real English-to-Urdu structure from "
-        f"{f['n_train']} cleaned pairs, reaching {f['bleu_beam']:.2f} BLEU and {f['chrf_beam']:.2f} "
-        f"chrF, and the attention maps show it genuinely reorders rather than translating word by "
-        f"word. What did not work was vocabulary coverage: word-level tokenisation left "
-        f"{f['unk_rate'] * 100:.0f}\\% of outputs carrying an unknown token, and the pretrained "
-        f"MarianMT stayed {f['gap']:.1f} BLEU ahead. Next I would switch to SentencePiece with "
-        f"about 8k merges, add a coverage penalty to suppress the repetition, and fine-tune "
-        f"MarianMT for one epoch on this cleaned subset to separate the data advantage from the "
-        f"architecture advantage."
+        f"The pipeline works end to end, but the model itself does not translate: "
+        f"{f['bleu_beam']:.2f} BLEU and {f['chrf_beam']:.2f} chrF against MarianMT's "
+        f"{f['bleu_marian']:.2f} and {f['chrf_marian']:.2f}. The attention maps show why -- the "
+        f"alignment collapsed onto the first source token, so the decoder produces Urdu-shaped "
+        f"text without conditioning on the English. Validation loss bottomed early and rose for "
+        f"three straight epochs, so the run did not stop too soon; more epochs would have "
+        f"overfitted further, not fixed the alignment. {f['n_train']} pairs and "
+        f"{f['minutes']:.0f} minutes are not enough to learn attention from scratch here. In "
+        f"order of expected effect: a lower learning rate with warmup, SentencePiece with about "
+        f"8k merges, and fine-tuning MarianMT for one epoch on the same subset."
     )
 
     out.append(r"\section*{AI Use Disclosure}")

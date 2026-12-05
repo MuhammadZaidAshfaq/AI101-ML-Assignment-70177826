@@ -157,7 +157,10 @@ def figure(path, caption, label, star=False, maxheight=None):
     box = f"width={width}"
     if maxheight:
         box = f"width={width},height={maxheight},keepaspectratio"
-    return "\n".join([rf"\begin{{{env}}}[t]", r"\centering",
+    # "!t" tells LaTeX to ignore its top-fraction limits for this float. Without it, a
+    # page-wide figure in a dense two-page report gets deferred onto a third page.
+    where = "!t" if star else "t"
+    return "\n".join([rf"\begin{{{env}}}[{where}]", r"\centering",
                       rf"\includegraphics[{box}]{{{path}}}",
                       r"\caption{" + esc(caption) + "}", r"\label{fig:" + label + "}",
                       rf"\end{{{env}}}"])

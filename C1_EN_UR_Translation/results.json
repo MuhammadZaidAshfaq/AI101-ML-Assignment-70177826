@@ -1,0 +1,276 @@
+{
+  "hardware": "Tesla T4",
+  "extra_tables": [
+    {
+      "caption": "Cleaning the training pool: pairs remaining after each filter.",
+      "cols": [
+        "Filter",
+        "Pairs left",
+        "Removed"
+      ],
+      "rows": [
+        [
+          "Raw pairs",
+          100000,
+          0
+        ],
+        [
+          "Remove empty sides",
+          100000,
+          0
+        ],
+        [
+          "Remove duplicate pairs",
+          98845,
+          1155
+        ],
+        [
+          "Target must contain Urdu script",
+          98504,
+          341
+        ],
+        [
+          "Drop sentences longer than 30 tokens",
+          60008,
+          38496
+        ],
+        [
+          "Drop length ratio > 3",
+          59794,
+          214
+        ]
+      ],
+      "better": []
+    },
+    {
+      "caption": "BLEU by source-sentence length: Model 1 (beam) against the pretrained MarianMT.",
+      "cols": [
+        "Source length (tokens)",
+        "n",
+        "Model 1 BLEU",
+        "MarianMT BLEU"
+      ],
+      "rows": [
+        [
+          "1-5",
+          307,
+          1.4778724840173714,
+          22.783350015273527
+        ],
+        [
+          "6-10",
+          410,
+          6.137074612394339,
+          27.748729000965756
+        ],
+        [
+          "11-20",
+          515,
+          6.046899834995529,
+          24.374479319123303
+        ],
+        [
+          "21-30+",
+          751,
+          4.7221001521846135,
+          27.531823174027895
+        ]
+      ],
+      "better": []
+    }
+  ],
+  "stats": [
+    [
+      "Training pairs (after cleaning)",
+      59794
+    ],
+    [
+      "Validation / test pairs",
+      "1341 / 2000"
+    ],
+    [
+      "Mean / median length (English)",
+      "16.5 / 15 tokens"
+    ],
+    [
+      "Mean / median length (Urdu)",
+      "15.8 / 15 tokens"
+    ],
+    [
+      "Vocabulary (English / Urdu)",
+      "9670 / 14575"
+    ],
+    [
+      "OOV rate on test (English / Urdu)",
+      "3.23% / 5.48%"
+    ],
+    [
+      "Tokenisation",
+      "word level, min_freq=2, cap 16000"
+    ]
+  ],
+  "figs": {
+    "eda": "figures/eda.png",
+    "loss": "figures/loss.png",
+    "key": "figures/key.png",
+    "examples": "figures/examples.png"
+  },
+  "params": [
+    [
+      "GRU + Bahdanau attention (Model 1)",
+      "embedding 256; hidden 512; dropout 0.3; Adam lr 0.001; batch 64; teacher forcing 1.0",
+      "5 epochs (early stopping, patience 3), best val loss 3.9870"
+    ],
+    [
+      "MarianMT opus-mt-en-ur (Model 2)",
+      "pretrained, evaluated as published",
+      "beam search, num_beams=4"
+    ]
+  ],
+  "params_note": "Model 1 trained on Tesla T4 for 19.4 minutes. Early stopping on validation loss. random_state=42.",
+  "results": {
+    "cols": [
+      "System",
+      "sacreBLEU",
+      "chrF"
+    ],
+    "rows": [
+      [
+        "Model 1: GRU + attention, greedy",
+        4.110728574874745,
+        19.26376764628556
+      ],
+      [
+        "Model 1: GRU + attention, beam k=4",
+        5.105259052360148,
+        19.6483481570024
+      ],
+      [
+        "Model 2: MarianMT (pretrained)",
+        26.73412845709195,
+        43.99181858386847
+      ]
+    ],
+    "better": [
+      null,
+      "max",
+      "max"
+    ]
+  },
+  "results_caption": "Scores on the 2000 official OPUS-100 en-ur test pairs. Best value in bold.",
+  "fig_captions": {
+    "eda": "Sentence-length distributions after cleaning and English against Urdu length per pair.",
+    "key": "Left: training and validation loss for Model 1, stopped early on validation loss. Centre and right: attention weights for two test sentences, with output positions numbered because Urdu script does not render in this template.",
+    "loss": "Training and validation loss for Model 1.",
+    "examples": "Ten test sentences with the reference, Model 1 (beam k=4) and MarianMT. Urdu is rendered as an image because pdflatex cannot typeset Nastaliq."
+  },
+  "examples": [
+    {
+      "source": "My 50 hours of community service meant cleaning a city I didn't care about.",
+      "reference": "\u06a9\u06d2 \u0628\u0627\u0631\u06d2 \u0645\u06cc\u06ba \u0645\u06cc\u06ba \u067e\u0631\u0648\u0627\u06c1 \u0646\u06c1\u06cc\u06ba \u0627\u06cc\u06a9 \u0634\u06c1\u0631 \u06a9\u06cc \u0635\u0641\u0627\u0626\u06cc \u06a9\u0627 \u0645\u0637\u0644\u0628 \u06a9\u0645\u06cc\u0648\u0646\u0679\u06cc \u06a9\u06cc \u062e\u062f\u0645\u062a \u0645\u06cc\u0631\u06cc 50 \u06af\u06be\u0646\u0679\u06d2",
+      "model1": "Tux \u06a9\u06d2 \u0628\u0644\u0627\u06af\u0631 \u0645\u06cc\u06ba \u062c\u0633\u0679\u0646 \u06af\u06cc\u0646\u06af\u0644\u0631 \u06a9\u06d2 \u0628\u0627\u0631\u06d2 \u0645\u06cc\u06ba \u062a\u0648 \u0635\u0631\u0641 \u0627\u06cc\u06a9 \u06af\u06be\u0631 \u06a9\u06d2 \u0644\u0626\u06d2 \u062a\u0628\u062f\u06cc\u0644. \u0628\u06be\u06cc\u062c \u0631\u06c1\u0627 \u06c1\u0648\u06ba\u060c",
+      "marian": "\u06a9\u0645\u06cc\u0648\u0646\u0679\u06cc \u0633\u0631\u0648\u0633 \u06a9\u06d2 50 \u06af\u06be\u0646\u0679\u06d2 \u06a9\u0627 \u0645\u0637\u0644\u0628 \u062a\u06be\u0627 \u06a9\u06c1 \u0645\u06cc\u06ba \u0646\u06d2 \u0627\u0633 \u0634\u06c1\u0631 \u06a9\u06cc \u0635\u0641\u0627\u0626\u06cc \u0646\u06c1\u06cc\u06ba \u06a9\u06cc \u062a\u06be\u06cc."
+    },
+    {
+      "source": "Yet I do not consider my soul was innocent, surely the soul incites to evil except to whom my Lord has mercy; indeed, my Lord is Forgiving, the MostMerciful'",
+      "reference": "\u0627\u0648\u0631 \u0645\u06cc\u06ba \u0627\u067e\u0646\u06d2 \u0646\u0641\u0633 \u06a9\u06cc \u0628\u0631\u0627\u062a (\u06a9\u0627 \u062f\u0639\u0648\u0670\u06cc) \u0646\u06c1\u06cc\u06ba \u06a9\u0631\u062a\u0627\u060c \u0628\u06cc\u0634\u06a9 \u0646\u0641\u0633 \u062a\u0648 \u0628\u0631\u0627\u0626\u06cc \u06a9\u0627 \u0628\u06c1\u062a \u06c1\u06cc \u062d\u06a9\u0645 \u062f\u06cc\u0646\u06d2 \u0648\u0627\u0644\u0627 \u06c1\u06d2 \u0633\u0648\u0627\u0626\u06d2 \u0627\u0633 \u06a9\u06d2 \u062c\u0633 \u067e\u0631 \u0645\u06cc\u0631\u0627 \u0631\u0628 \u0631\u062d\u0645 \u0641\u0631\u0645\u0627 \u062f\u06d2\u06d4 \u0628\u06cc\u0634\u06a9 \u0645\u06cc\u0631\u0627 \u0631\u0628 \u0628\u0691\u0627 \u0628\u062e\u0634\u0646\u06d2 \u0648\u0627\u0644\u0627 \u0646\u06c1\u0627\u06cc\u062a \u0645\u06c1\u0631\u0628\u0627\u0646 \u06c1\u06d2\u060c",
+      "model1": "\u0627\u0648\u0631 \u0645\u06cc\u0631\u06d2 \u06a9\u0627\u0645 \u06a9\u0627 \u062e\u06cc\u0627\u0644 \u0646\u06c1 \u06a9\u0631\u0646\u0627 \u0628\u06cc\u0634\u06a9 \u0645\u06cc\u0631\u06cc \u0631\u062d\u0645\u062a \u06c1\u06d2\u060c \u0628\u06cc\u0634\u06a9 \u0645\u06cc\u0631\u0627 \u0631\u0628 \u0628\u0691\u0627 \u0631\u062d\u0645 \u06a9\u0631\u0646\u06d2 \u0648\u0627\u0644\u0627 \u06c1\u06d2\u060c",
+      "marian": "\u0645\u06cc\u06ba \u0627\u067e\u0646\u06d2 \u0646\u0641\u0633 \u06a9\u0648 (\u0628\u06be\u06cc) \u0628\u0631\u06cc \u0642\u0631\u0627\u0631 \u0646\u06c1\u06cc\u06ba \u062f\u06cc\u062a\u0627 \u0628\u06d2 \u0634\u06a9 \u0646\u0641\u0633 \u062a\u0648 \u0628\u0631\u0627\u0626\u06cc \u06a9\u0627 \u0628\u0691\u0627 \u062d\u06a9\u0645 \u062f\u06cc\u0646\u06d2 \u0648\u0627\u0644\u0627 (\u0627\u0648\u0631 \u0627\u0633 \u067e\u0631 \u0627\u06a9\u0633\u0627\u0646\u06d2 \u0648\u0627\u0644\u0627) \u06c1\u06d2 \u0645\u06af\u0631 \u06cc\u06c1 \u06a9\u06c1 \u0645\u06cc\u0631\u0627 \u067e\u0631\u0648\u0631\u062f\u06af\u0627\u0631 (\u06a9\u0633\u06cc \u06a9\u06d2 \u062d\u0627\u0644 \u067e\u0631) \u0631\u062d\u0645 \u06a9\u0631\u06d2 \u06cc\u0642\u06cc\u0646\u0627 \u0645\u06cc\u0631\u0627 \u067e\u0631\u0648\u0631\u062f\u06af\u0627\u0631 \u0628\u0691\u0627 \u0628\u062e\u0634\u0646\u06d2 \u0648\u0627\u0644\u0627\u060c \u0628\u0691\u0627 \u0631\u062d\u0645 \u06a9\u0631\u0646\u06d2 \u0648\u0627\u0644\u0627\u06d4"
+    },
+    {
+      "source": "Tremaine Alexander don't do anxious. I cause anxious.",
+      "reference": "\u0645\u06cc\u06ba \u06af\u06be\u0628\u0631\u0627 \u062d\u0627\u0635\u0644 \u0646\u06c1\u06cc\u06ba \u06c1\u06d2\u060c \u0645\u06cc\u06ba \u06af\u06be\u0628\u0631\u0627 \u0646\u06c1\u06cc\u06ba \u0645\u0644\u06d2 \u06af\u0627.",
+      "model1": "<unk> <unk> <unk> <unk> <unk> <unk> <unk>",
+      "marian": "\u0645\u062c\u06be\u06d2 \u0641\u06a9\u0631 \u0646\u06c1 \u06a9\u0631\u0648\u060c \u0645\u062c\u06be\u06d2 \u0688\u0631 \u0644\u06af\u062a\u0627 \u06c1\u06d2."
+    },
+    {
+      "source": "- Yes. Sir. I say that out of respect... to you.",
+      "reference": "\u06c1\u0627\u06ba\u060c \u0633\u0631\u060c \u0645\u06cc\u06ba \u06cc\u06c1 \u0627\u062d\u062a\u0631\u0627\u0645\u0627\u064b \u06a9\u06c1\u06c1 \u0631\u06c1\u0627 \u06c1\u0648\u06ba",
+      "model1": "- \u062c\u06cc \u06c1\u0627\u06ba\u060c \u0645\u06cc\u06ba \u0646\u06d2 \u0627\u0633 \u0633\u06d2 \u067e\u06c1\u0644\u06d2 \u06a9\u06c1... \u0645\u06cc\u06ba \u06a9\u0627\u0645\u060c",
+      "marian": "- \u062c\u06cc \u06c1\u0627\u06ba\u060c \u0633\u0631\u060c \u0645\u06cc\u06ba \u06cc\u06c1 \u0627\u062d\u062a\u0631\u0627\u0645 \u0633\u06d2 \u06a9\u06c1\u06c1 \u0631\u06c1\u0627 \u06c1\u0648\u06ba..."
+    },
+    {
+      "source": "Yeah.",
+      "reference": "\u0628\u0646 \u0644\u0627\u062f\u0646 \u06a9\u06d2 \u0628\u0627\u0631\u06d2 \u0645\u06cc\u06ba \u06a9\u0686\u06be \u062e\u0627\u0635",
+      "model1": "\u062c\u06cc \u06c1\u0627\u06ba!",
+      "marian": "\u062c\u06cc \u06c1\u0627\u06ba."
+    },
+    {
+      "source": "what right do you have to abuse women?",
+      "reference": "\u0639\u0648\u0631\u062a\u0648\u06ba \u06a9\u06d2 \u0633\u0627\u062a\u06be \u0628\u062f\u062a\u0645\u06cc\u0632\u06cc \u06a9\u0631\u0646\u06d2 \u06a9\u0627 \u062a\u0645\u06c1\u06cc\u06ba \u06a9\u06cc\u0627 \u062d\u0642 \u06c1\u06d2\u06d4\u06d4\u061f",
+      "model1": "\u062a\u0645\u06c1\u06cc\u06ba \u06a9\u06cc\u0627 \u06c1\u06d2\u061f",
+      "marian": "\u0622\u067e \u0639\u0648\u0631\u062a\u0648\u06ba \u067e\u0631 \u0638\u0644\u0645 \u06a9\u0631\u0646\u06d2 \u06a9\u06d2 \u0644\u0626\u06d2 \u06a9\u06cc\u0627 \u062d\u0642 \u06c1\u06d2\u061f"
+    },
+    {
+      "source": "And for you therein are [other] benefits and that you may realize upon them a need which is in your breasts; and upon them and upon ships you are carried.",
+      "reference": "\u0627\u0648\u0631 \u062a\u0645\u06c1\u0627\u0631\u06d2 \u0644\u0626\u06d2 \u0627\u0646 \u0645\u06cc\u06ba \u0627\u0648\u0631 \u0628\u06be\u06cc \u0641\u0627\u0626\u062f\u06d2 \u06c1\u06cc\u06ba \u0627\u0648\u0631 \u062a\u0627\u06a9\u06c1 \u062a\u0645 \u0627\u0646 \u067e\u0631 \u0633\u0648\u0627\u0631 \u06c1\u0648 \u06a9\u0631 \u0627\u067e\u0646\u06d2 \u062f\u0644\u0648\u06ba \u06a9\u06cc \u062d\u0627\u062c\u062a \u062a\u06a9 \u067e\u06c1\u0646\u0686 \u0633\u06a9\u0648 \u0627\u0648\u0631 \u062a\u0645 \u0627\u0646 \u067e\u0631 \u0627\u0648\u0631 \u06a9\u0634\u062a\u06cc\u0648\u06ba \u067e\u0631 \u0633\u0648\u0627\u0631 \u06a9\u0626\u06d2 \u062c\u0627\u062a\u06d2 \u06c1\u0648\u06d4",
+      "model1": "\u0627\u0648\u0631 \u0627\u0633 \u0645\u06cc\u06ba \u062a\u0645\u06c1\u0627\u0631\u06d2 \u0644\u06cc\u06d2 \u0646\u0634\u0627\u0646\u06cc\u0627\u06ba \u06c1\u06cc\u06ba \u0627\u0648\u0631 \u0627\u0646 \u0645\u06cc\u06ba \u0633\u06d2 \u062c\u0648 \u062a\u0645 \u067e\u0631 \u0633\u0648\u0627\u0631 \u06c1\u0648 \u0627\u0648\u0631 \u0627\u0646 \u067e\u0631 \u0627\u0648\u0631 \u06a9\u0634\u062a\u06cc\u0648\u06ba \u067e\u0631 \u062a\u0645 \u0633\u0648\u0627\u0631 \u06c1\u0648",
+      "marian": "\u0627\u0648\u0631 \u062a\u0645\u06c1\u0627\u0631\u06d2 \u0644\u0626\u06d2 \u0627\u0646 \u0645\u06cc\u06ba \u0627\u0648\u0631 \u0628\u06be\u06cc \u0641\u0648\u0627\u0626\u062f \u06c1\u06cc\u06ba \u0627\u0648\u0631 \u062a\u0627\u06a9\u06c1 \u062a\u0645 \u0627\u0646 \u067e\u0631 \u0633\u0648\u0627\u0631 \u06c1\u0648 \u06a9\u0631 (\u0645\u0632\u06cc\u062f) \u0627\u064f\u0633 \u0636\u0631\u0648\u0631\u062a (\u06a9\u06cc \u062c\u06af\u06c1) \u062a\u06a9 \u067e\u06c1\u0646\u0686 \u0633\u06a9\u0648 \u062c\u0648 \u062a\u0645\u06c1\u0627\u0631\u06d2 \u0633\u06cc\u0646\u0648\u06ba \u0645\u06cc\u06ba (\u0645\u062a\u0639\u06cc\u0646) \u06c1\u06d2 \u0627\u0648\u0631 (\u06cc\u06c1 \u06a9\u06c1) \u062a\u0645 \u0627\u064f\u0646 \u067e\u0631 \u0627\u0648\u0631 \u06a9\u0634\u062a\u06cc\u0648\u06ba \u067e\u0631 \u0633\u0648\u0627\u0631 \u06a9\u0626\u06d2 \u062c\u0627\u062a\u06d2 \u06c1\u0648\u060c"
+    },
+    {
+      "source": "They will also...",
+      "reference": "\u0627\u0646 \u06a9\u06cc \u067e\u0627\u0633 \u06a9\u0648\u0626\u06cc \u0648\u062c\u06c1 \u0646\u06c1\u06cc\u06ba \u06c1\u06d2 \u0645\u062c\u06be\u06d2 \u0648\u0627\u067e\u0633 \u0628\u06be\u06cc\u062c\u0646\u06d2 \u06a9\u06cc\u06d4",
+      "model1": "\u06cc\u0670\u0633\u0653",
+      "marian": "\u0648\u06c1 \u0628\u06be\u06cc \u06a9\u0631\u06cc\u06ba \u06af\u06d2..."
+    },
+    {
+      "source": "When I left the CIA, I was awarded an intelligence medal.",
+      "reference": "\u062f\u06cc\u06a9\u06be\u0648\u060c \u0622\u062f\u0645\u06cc \u0628\u063a\u06cc\u0631 \u0645\u0644\u06a9 \u06a9\u06d2!",
+      "model1": "<unk> <unk> <unk> <unk> <unk> <unk> <unk> <unk>",
+      "marian": "- \u0646\u06c1\u06cc\u06ba\u060c \u0645\u06cc\u06ba \u0646\u06d2 \u0627\u0633 \u0633\u06d2 \u067e\u06c1\u0644\u06d2 \u06a9\u0628\u06be\u06cc \u0646\u06c1\u06cc\u06ba \u06a9\u06c1\u0627 \u062a\u06be\u0627\u061f"
+    },
+    {
+      "source": "Nah, that can't be done. That'd take time, planning.",
+      "reference": "\u0645\u06cc\u06ba \u06cc\u06c1 \u06a9\u0631 \u0633\u06a9\u062a\u0627.",
+      "model1": "<unk> <unk> <unk> <unk> <unk> <unk>",
+      "marian": "\u06c1\u0627\u06ba\u060c \u06cc\u06c1 \u0646\u06c1\u06cc\u06ba \u06a9\u06cc\u0627 \u062c\u0627 \u0633\u06a9\u062a\u0627 \u06c1\u06d2. \u06cc\u06c1 \u0648\u0642\u062a \u0644\u06d2 \u0644\u06cc\u0627 \u062c\u0627\u0626\u06d2 \u06af\u0627\u060c \u0645\u0646\u0635\u0648\u0628\u06c1 \u0628\u0646\u062f\u06cc."
+    }
+  ],
+  "facts": {
+    "bleu_greedy": 4.110728574874745,
+    "chrf_greedy": 19.26376764628556,
+    "bleu_beam": 5.105259052360148,
+    "chrf_beam": 19.6483481570024,
+    "bleu_marian": 26.73412845709195,
+    "chrf_marian": 43.99181858386847,
+    "beam_gain": 0.9945304774854034,
+    "gap": 21.6288694047318,
+    "gap_ratio": 5.236586073870792,
+    "unk_rate": 0.2395,
+    "rep_rate": 0.113,
+    "empty_rate": 0.0,
+    "len_ratio": 0.9040587613552098,
+    "bucket": {
+      "1-5": [
+        1.4778724840173714,
+        22.783350015273527,
+        307
+      ],
+      "6-10": [
+        6.137074612394339,
+        27.748729000965756,
+        410
+      ],
+      "11-20": [
+        6.046899834995529,
+        24.374479319123303,
+        515
+      ],
+      "21-30+": [
+        4.7221001521846135,
+        27.531823174027895,
+        751
+      ]
+    },
+    "n_train": 59794,
+    "n_test": 2000,
+    "oov_src": 0.03227655136052083,
+    "oov_tgt": 0.05477804251775428,
+    "src_vocab": 9670,
+    "tgt_vocab": 14575,
+    "minutes": 19.414757990837096,
+    "epochs": 5,
+    "hardware": "Tesla T4",
+    "removed_total": 40206
+  }
+}
