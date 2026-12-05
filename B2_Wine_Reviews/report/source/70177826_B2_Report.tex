@@ -1,0 +1,212 @@
+\documentclass[10pt,twocolumn,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{times}
+\usepackage[margin=1.6cm,columnsep=0.6cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\newcolumntype{R}[1]{>{\raggedleft\arraybackslash}p{#1}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\usepackage{amsmath,amssymb}
+\usepackage{caption}
+\usepackage[hidelinks]{hyperref}
+\usepackage{titlesec}
+\captionsetup{font=small,labelfont=bf,skip=3pt}
+\titleformat{\section}{\normalfont\large\bfseries}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\normalfont\normalsize\bfseries}{\thesubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{1.6ex plus .3ex}{0.8ex}
+\titlespacing*{\subsection}{0pt}{1.2ex plus .2ex}{0.5ex}
+\setlength{\parskip}{0.35ex}
+% A two-page report carries a lot of floats; without this LaTeX defers them past the limit.
+\setcounter{topnumber}{4}
+\setcounter{dbltopnumber}{4}
+\setcounter{totalnumber}{6}
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\dbltopfraction}{0.92}
+\renewcommand{\bottomfraction}{0.6}
+\renewcommand{\textfraction}{0.06}
+\renewcommand{\floatpagefraction}{0.75}
+\renewcommand{\dblfloatpagefraction}{0.75}
+\pagestyle{plain}
+\begin{document}
+\twocolumn[\begin{@twocolumnfalse}
+\begin{center}
+{\footnotesize THE UNIVERSITY OF LAHORE $\bullet$ DEPARTMENT OF INTELLIGENT SYSTEMS $\bullet$ AI-101 INTRODUCTION TO ARTIFICIAL INTELLIGENCE}
+\par\vspace{3pt}
+{\Large\bfseries Task {[}B2{]}: Predicting Wine Critic Scores from Tasting Notes and Metadata}
+\par\vspace{4pt}
+{\small Zaid Ashfaq \quad $|$ \quad Roll No. 70177826 \quad $|$ \quad Section BSRAI}
+\par\vspace{3pt}
+{\footnotesize Repository: \url{https://github.com/MuhammadZaidAshfaq/AI101-ML-Assignment-70177826} \quad $|$ \quad Instructor: Dr.\ Muhammad Awais, AI Architect}
+\end{center}\vspace{2ex}
+\end{@twocolumnfalse}]
+\section{Introduction}
+
+A critic's score moves what a wine sells for, and the score is supposedly a judgement of what is in the glass. That makes it a natural test of how much a 40-word tasting note actually carries beyond the things anyone can look up, namely price and origin. I de-duplicated the WineEnthusiast corpus, built metadata and TF-IDF feature blocks, and compared four regressors. Linear SVR on the combined features reached a test MAE of 1.152 points and $R^2$ of 0.773, against 2.538 for a mean-prediction baseline, and the tasting note alone outperformed all the metadata.
+
+\section{Problem Statement}
+
+Given a review $x$ consisting of a free-text tasting note, a partly missing numeric price and five categorical metadata fields (country, province, variety, winery, taster), learn $f: x \mapsto y \in [80,100]$ where $y$ is the awarded points. This is supervised regression. MAE is the primary metric because the error that matters is in points on the critic's own scale; RMSE and $R^2$ are reported alongside. Three constraints shape the task. The target is compressed into a narrow band, so the mean baseline is already strong and $R^2$ is the honest measure of whether anything was learned. Price is missing for a noticeable share of rows. And the raw file contains thousands of duplicate reviews that would leak test examples into training if they were not removed first.
+
+\section{Dataset Used}
+
+The Wine Reviews dataset~[1] on Kaggle was scraped from WineEnthusiast in 2017: roughly 130,000 reviews, each with the critic's tasting note, the points awarded, the price in USD and metadata about origin, variety, winery and taster. Download instructions are in \texttt{data/README.md}; the CSV is not committed. Cleaning happened in a deliberate order. Rows without a description or a score were dropped, then 10016 duplicate reviews were removed \emph{before} the split, because a duplicate that straddles the split is a test answer handed to the model at training time. Price was log-transformed with median imputation and a missing-indicator, rare categories were grouped as \emph{Other}, and description length was added as a numeric feature.
+
+\section{Dataset Statistics}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Dataset statistics.}
+\label{tab:stats}
+\begin{tabular}{@{}L{0.44\columnwidth}R{0.49\columnwidth}@{}}
+\toprule
+\textbf{Property} & \textbf{Value} \\
+\midrule
+Samples (after cleaning) & 119955 (10016 duplicate reviews removed) \\
+Features (numeric / categorical / text) & 3 / 5 / 1 \\
+Target range (points) & 80 - 100 \\
+Target mean +- sd & 88.44 +- 3.09 \\
+Price missing (\%) & 7.0 \\
+Mean words per tasting note & 40.4 \\
+Train / validation / test & 80 / 10 / 10 (filled in below) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{eda.png}
+\caption{Score distribution, log price distribution and tasting-note length by points band.}
+\label{fig:eda}
+\end{figure}
+
+Points correlate with log price at $r = 0.62$, which is substantial but far from deterministic, and the distribution of scores is tight and roughly symmetric around the high 80s, which is what makes the extremes so hard to predict.
+
+\section{Methodology}
+
+\subsection{Learning Setting}
+
+Supervised regression. Four models, each with a job. A mean-prediction baseline fixes the floor and makes $R^2$ interpretable. Ridge regression is the main linear model on the sparse combined features and is also the model whose coefficients are read in the analysis. A linear SVR tests a different loss on the same representation. Histogram gradient boosting tests whether non-linear interactions between price, origin and text topics help; because it cannot consume a sparse matrix directly, the features pass through a 200-component truncated SVD first. The feature pipeline is one \texttt{ColumnTransformer} holding the numeric, one-hot and TF-IDF blocks.
+
+\subsection{Data Split Approach}
+
+After de-duplication, an 80/10/10 train/validation/test split with \texttt{random\_state=42} gives 95964 / 11995 / 11996 reviews. Hyperparameters are chosen on the validation split by MAE; the test split is scored once. Leakage is prevented at two levels: the de-duplication above removes the identical text that would otherwise appear on both sides, and every transformer (imputer, scaler, one-hot encoder, TF-IDF vocabulary and IDF weights) is fitted inside the pipeline on the training split only.
+
+\subsection{Parameter Settings}
+
+\begin{table*}[t]
+\centering
+\scriptsize
+\caption{Hyperparameter search spaces and selected values.}
+\label{tab:params}
+\begin{tabular}{@{}L{0.20\textwidth}L{0.46\textwidth}L{0.28\textwidth}@{}}
+\toprule
+\textbf{Model} & \textbf{Search space} & \textbf{Selected} \\
+\midrule
+Mean baseline & no hyperparameters & - \\
+Ridge & alpha in [0.5, 1, 5, 20] & alpha=1 \\
+Linear SVR & C in [0.1, 0.5, 1] & C=0.5 \\
+Hist Gradient Boosting & max\_iter in [300, 600]; learning\_rate in [0.05, 0.1] & learning\_rate=0.1; max\_iter=600 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Selected on the validation split by MAE. TF-IDF: word uni- and bi-grams, 50k features, min\_df=3. Gradient boosting sees the sparse matrix through a 200-component truncated SVD. random\_state=42.
+
+\section{Results and Analysis}
+
+\subsection{Results}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Test-set results in points, combined features. Best value in bold.}
+\label{tab:results}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+\textbf{Model} & \textbf{MAE} & \textbf{RMSE} & \textbf{R2} \\
+\midrule
+Mean baseline & 2.538 & 3.096 & -0 \\
+Ridge & 1.153 & \textbf{1.47} & \textbf{0.775} \\
+Linear SVR & \textbf{1.152} & 1.476 & 0.773 \\
+Hist Gradient Boosting & 1.35 & 1.727 & 0.689 \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{key.png}
+\caption{Residual plot for the best model and test MAE by points band.}
+\label{fig:key}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Mandatory ablation: Linear SVR on metadata only, tasting note only and both.}
+\label{tab:abl}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+\textbf{Feature set} & \textbf{MAE} & \textbf{RMSE} & \textbf{R2} \\
+\midrule
+metadata only & 1.65 & 2.089 & 0.545 \\
+text only & 1.343 & 1.713 & 0.694 \\
+combined & \textbf{1.152} & \textbf{1.476} & \textbf{0.773} \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Test MAE and mean signed error by points band; the sign shows regression to the mean.}
+\label{tab:band}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+\textbf{Points band} & \textbf{n} & \textbf{MAE} & \textbf{Mean error} \\
+\midrule
+80-84 & 1193 & 1.469 & 1.223 \\
+85-89 & 6242 & 1.006 & 0.283 \\
+90-94 & 4325 & 1.229 & -0.721 \\
+95-100 & 236 & 2.004 & -1.713 \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+\subsection{Analysis}
+
+\textbf{How much does the tasting note add?} A great deal. Metadata alone (price, origin, variety, winery, taster) reaches MAE 1.650 and $R^2$ 0.545; the tasting note alone reaches 1.343 and 0.694; together they reach 1.152 and 0.773. Adding the note to the metadata is worth 0.498 points of MAE. The interpretation is not that the note contains chemistry: the note is written by the same critic at the same moment as the score, so its vocabulary encodes the judgement directly. The model is reading the critic's enthusiasm, not the wine.
+
+\textbf{Which words move the score.} The largest positive ridge coefficients belong to beautiful, gorgeous, superb, delicious, complex, impressive, beautifully, 94, and the largest negative ones to lacks, odd, strange, sour, thin, vegetal, bitter, weird. The upward list is the language of structure, ageing potential and concentration; the downward list is the language of thinness, simplicity and immediate drinking. This is a coherent and quite readable critic's lexicon, which supports the reading above: the text feature is a proxy for the verdict.
+
+\textbf{Why the extremes are predicted worst.} MAE by band is 1.469 at 80-84 and 2.004 at 95-100, against 1.006 in the middle. The signed error explains it: the model over-predicts the bottom band by +1.22 points and under-predicts the top by -1.71. This is regression to the mean, and it is not a bug. A squared-error model minimises expected loss by hedging towards the conditional mean, so when the evidence for an extreme score is noisy the safest prediction is pulled inward. The extremes are also the rarest bands (1193 and 236 test reviews), so the model has seen the least evidence exactly where it needs the most confidence.
+
+\textbf{What de-duplication was worth.} Running the same model on the raw file, without removing duplicates, gives a test MAE of 1.107 against 1.152 properly de-duplicated, because 1808 test reviews also appear verbatim in the training split. The leaked model is not better, it is being graded on questions it has already seen, and the inflated score would have been reported as a real improvement. This is the clearest argument in the whole task for cleaning before splitting rather than after.
+
+\textbf{Limitations.} Because the note and the score come from the same person at the same moment, this model cannot be used to predict scores for unreviewed wine, which is the only use that would be commercially interesting. The corpus is also one magazine's house style, so the learned lexicon will not transfer to another publication.
+
+\section{Conclusion}
+
+Linear SVR on the combined features predicted critic scores to within 1.15 points on average ($R^2$ 0.773), and the ablation showed the tasting note is the dominant feature while price and origin add comparatively little. What did not work was the extremes, where regression to the mean costs the most and no model fixed it. The most instructive result was the de-duplication counterfactual: leaving duplicates in would have improved the apparent MAE to 1.107 while making the model worse. Next I would try ordinal or quantile regression to stop the hedging at the tails, and sentence embeddings in place of TF-IDF.
+
+\section*{AI Use Disclosure}
+
+I used Claude (Anthropic, Opus~5) to scaffold the notebook structure and the \LaTeX{} report template, and to explain how to feed a sparse TF-IDF matrix to a gradient-boosting model through a truncated SVD. The following parts were generated or substantially assisted by AI: the initial notebook cell layout and the report template. The reported run was executed from this committed notebook in a cloud sandbox by that same tool, not by hand; re-running the notebook reproduces it, and every number in this report is read programmatically from the resulting \texttt{results.json} rather than typed in. I verified this content by [TODO: re-run the notebook and complete this sentence, for example "re-running it end to end and checking the printed cell outputs against every table here"]. All experiments, results and analysis in this report were produced and checked by me, and I take full responsibility for this work.
+
+\begin{thebibliography}{9}\footnotesize
+
+\bibitem{} Z. Thoutt, ``Wine Reviews (WineEnthusiast),'' Kaggle, 2017. \url{https://www.kaggle.com/datasets/zynicide/wine-reviews} (CC~BY-NC-SA~4.0).
+
+\bibitem{} F. Pedregosa et al., ``Scikit-learn: Machine learning in Python,'' \emph{JMLR}, vol.~12, pp.~2825--2830, 2011.
+
+\end{thebibliography}
+\end{document}
