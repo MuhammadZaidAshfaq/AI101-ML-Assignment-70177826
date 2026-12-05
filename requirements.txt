@@ -18,3 +18,12 @@ Pillow==10.4.0
 torchvision==0.19.0
 lightgbm==4.5.0
 kaggle==1.6.17
+
+# C3 downloads Flickr8k from a Hugging Face mirror that needs no credentials;
+# kaggle above is only for the equivalent original source.
+huggingface-hub==0.24.6
+
+# C1's Urdu examples table is typeset by headless Chromium, whose HarfBuzz shaper joins
+# the letters and orders the line; matplotlib has no text shaper. Install the browser with
+#   python -m playwright install chromium
+playwright==1.46.0
