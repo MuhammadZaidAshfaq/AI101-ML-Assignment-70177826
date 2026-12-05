@@ -1,0 +1,261 @@
+{
+  "hardware": "Tesla T4",
+  "stats": [
+    [
+      "Images (train / validation / test)",
+      "6000 / 1000 / 1091"
+    ],
+    [
+      "Captions in total",
+      40455
+    ],
+    [
+      "Captions per image",
+      "5.0"
+    ],
+    [
+      "Caption length: mean / median / p95",
+      "10.8 / 10 / 18"
+    ],
+    [
+      "Vocabulary before / after min_freq=5",
+      "7697 / 2568"
+    ],
+    [
+      "Split",
+      "by image, so all five captions of an image stay in one set"
+    ],
+    [
+      "Encoder",
+      "frozen ImageNet-pretrained CNN, features cached"
+    ]
+  ],
+  "figs": {
+    "eda": "figures/eda.png",
+    "loss": "figures/loss.png",
+    "key": "figures/key.png"
+  },
+  "params": [
+    [
+      "Model 1: ResNet-50 + merge LSTM",
+      "embedding 256; hidden 512; dropout 0.3; Adam lr 0.001; batch 128; max caption 20",
+      "8 epochs (early stopping, patience 3), best val loss 2.7293"
+    ],
+    [
+      "Model 2: EfficientNet-B0 + same decoder",
+      "identical decoder, feature dimension 1280",
+      "8 epochs, best val loss 2.7515"
+    ],
+    [
+      "Decoding",
+      "greedy (k=1) against beam search k=3 and k=5",
+      "reported for both models"
+    ]
+  ],
+  "params_note": "Both CNN encoders are frozen ImageNet models and their features are cached, so only the decoder is trained. Tesla T4; Model 1 0.7 min, Model 2 0.7 min. random_state=42.",
+  "results": {
+    "cols": [
+      "System",
+      "BLEU-1",
+      "BLEU-2",
+      "BLEU-3",
+      "BLEU-4",
+      "Distinct words"
+    ],
+    "rows": [
+      [
+        "Model 1 (ResNet-50), greedy",
+        57.06275253566422,
+        39.08852252021569,
+        25.847587331540794,
+        16.94787378139592,
+        445
+      ],
+      [
+        "Model 1 (ResNet-50), beam k=3",
+        59.513160158265954,
+        41.955409132931734,
+        28.8924745669759,
+        19.675228005028057,
+        407
+      ],
+      [
+        "Model 1 (ResNet-50), beam k=5",
+        59.98372954894694,
+        42.06752211978327,
+        28.745470156093923,
+        19.28886444375286,
+        414
+      ],
+      [
+        "Model 2 (EfficientNet-B0), greedy",
+        55.918938957080485,
+        38.4506252948989,
+        25.60072414533252,
+        16.889794661619455,
+        444
+      ],
+      [
+        "Model 2 (EfficientNet-B0), beam k=3",
+        59.055953328029695,
+        41.50665388595775,
+        28.554688137873192,
+        19.22779811226353,
+        398
+      ],
+      [
+        "Model 2 (EfficientNet-B0), beam k=5",
+        59.441143705904196,
+        41.78033311823113,
+        28.746725458437343,
+        19.398463338359413,
+        414
+      ]
+    ],
+    "better": [
+      null,
+      "max",
+      "max",
+      "max",
+      "max",
+      "max"
+    ]
+  },
+  "results_caption": "Corpus BLEU (x100) against all five references on the 1091 test images. Best value in bold.",
+  "fig_captions": {
+    "eda": "Caption-length distribution and the most frequent words in the training captions.",
+    "key": "Three well-captioned and three poorly captioned test images with the generated caption.",
+    "loss": "Training and validation loss for both captioning models."
+  },
+  "extra_tables": [
+    {
+      "caption": "Decoding comparison for the better backbone: BLEU-4 and caption variety.",
+      "cols": [
+        "Decoding",
+        "BLEU-4",
+        "Distinct words"
+      ],
+      "rows": [
+        [
+          "greedy",
+          16.94787378139592,
+          445
+        ],
+        [
+          "beam k=3",
+          19.675228005028057,
+          407
+        ],
+        [
+          "beam k=5",
+          19.28886444375286,
+          414
+        ]
+      ],
+      "better": []
+    }
+  ],
+  "facts": {
+    "best": "Model 1 (ResNet-50), beam k=3",
+    "bleu": [
+      59.513160158265954,
+      41.955409132931734,
+      28.8924745669759,
+      19.675228005028057
+    ],
+    "greedy_b4": 16.94787378139592,
+    "beam5_b4": 19.28886444375286,
+    "distinct_greedy": 445,
+    "distinct_beam5": 414,
+    "m1_b4": 16.94787378139592,
+    "m2_b4": 16.889794661619455,
+    "mean_caption_len": 10.65627864344638,
+    "top_openings": [
+      [
+        "a",
+        "man",
+        "in"
+      ],
+      [
+        "a",
+        "little",
+        "girl"
+      ],
+      [
+        "a",
+        "group",
+        "of"
+      ]
+    ],
+    "opening_share": 0.2520623281393217,
+    "vocab": 2568,
+    "vocab_before": 7697,
+    "n_test_images": 1091,
+    "n_train_images": 6000,
+    "minutes_m1": 0.6510469595591227,
+    "minutes_m2": 0.6755382219950358,
+    "hardware": "Tesla T4",
+    "errors": {
+      "count": {
+        "wrong": 106,
+        "asserted": 1084,
+        "rate": 0.0978
+      },
+      "colour": {
+        "wrong": 401,
+        "asserted": 629,
+        "rate": 0.6375
+      },
+      "gender": {
+        "wrong": 148,
+        "asserted": 656,
+        "rate": 0.2256
+      }
+    },
+    "examples": [
+      {
+        "image": "1357753846_6185e26040.jpg",
+        "generated": "a black dog runs through the water",
+        "reference": "a big black dog runs through the water near the shore",
+        "sentence_bleu": 1.0,
+        "group": "good"
+      },
+      {
+        "image": "2220175999_081aa9cce8.jpg",
+        "generated": "two dogs play in the water",
+        "reference": "two big dogs wade in the ocean",
+        "sentence_bleu": 1.0,
+        "group": "good"
+      },
+      {
+        "image": "2509824208_247aca3ea3.jpg",
+        "generated": "a brown dog runs through the grass",
+        "reference": "a brown dog is running on the grass",
+        "sentence_bleu": 1.0,
+        "group": "good"
+      },
+      {
+        "image": "3209620285_edfc479392.jpg",
+        "generated": "a man in a red jacket is holding onto a rope attached to a rope",
+        "reference": "two men at the beach twirl sticks with fire at the ends",
+        "sentence_bleu": 0.0116,
+        "group": "poor"
+      },
+      {
+        "image": "2862469183_a4334b904a.jpg",
+        "generated": "two dogs play with each other on the grass",
+        "reference": "a big brown dog jumps over a small black dog",
+        "sentence_bleu": 0,
+        "group": "poor"
+      },
+      {
+        "image": "2882743431_c3e6cd1b5c.jpg",
+        "generated": "two dogs play with each other",
+        "reference": "a black dog bites a white dog on the grass",
+        "sentence_bleu": 0,
+        "group": "poor"
+      }
+    ],
+    "best_system": "Model 1 (ResNet-50), beam k=3"
+  }
+}

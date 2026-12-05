@@ -1,0 +1,203 @@
+\documentclass[10pt,twocolumn,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{times}
+\usepackage[margin=1.6cm,columnsep=0.6cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\newcolumntype{R}[1]{>{\raggedleft\arraybackslash}p{#1}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\usepackage{amsmath,amssymb}
+\usepackage{caption}
+\usepackage[hidelinks]{hyperref}
+\usepackage{titlesec}
+\captionsetup{font=small,labelfont=bf,skip=3pt}
+\titleformat{\section}{\normalfont\large\bfseries}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\normalfont\normalsize\bfseries}{\thesubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{1.6ex plus .3ex}{0.8ex}
+\titlespacing*{\subsection}{0pt}{1.2ex plus .2ex}{0.5ex}
+\setlength{\parskip}{0.35ex}
+% A two-page report carries a lot of floats; without this LaTeX defers them past the limit.
+\setcounter{topnumber}{4}
+\setcounter{dbltopnumber}{4}
+\setcounter{totalnumber}{6}
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\dbltopfraction}{0.92}
+\renewcommand{\bottomfraction}{0.6}
+\renewcommand{\textfraction}{0.06}
+\renewcommand{\floatpagefraction}{0.75}
+\renewcommand{\dblfloatpagefraction}{0.75}
+\pagestyle{plain}
+\begin{document}
+\twocolumn[\begin{@twocolumnfalse}
+\begin{center}
+{\footnotesize THE UNIVERSITY OF LAHORE $\bullet$ DEPARTMENT OF INTELLIGENT SYSTEMS $\bullet$ AI-101 INTRODUCTION TO ARTIFICIAL INTELLIGENCE}
+\par\vspace{3pt}
+{\Large\bfseries Task {[}C3{]}: Image Captioning with a CNN Encoder and an LSTM Decoder}
+\par\vspace{4pt}
+{\small Zaid Ashfaq \quad $|$ \quad Roll No. 70177826 \quad $|$ \quad Section BSRAI}
+\par\vspace{3pt}
+{\footnotesize Repository: \url{https://github.com/MuhammadZaidAshfaq/AI101-ML-Assignment-70177826} \quad $|$ \quad Instructor: Dr.\ Muhammad Awais, AI Architect}
+\end{center}\vspace{2ex}
+\end{@twocolumnfalse}]
+\section{Introduction}
+
+Describing a photograph in a sentence is the point where vision and language have to meet: the model must recognise what is in the image and then say it in grammatical English. I built a merge-architecture captioner~[2] on cached features from a frozen ImageNet CNN~[3], trained it on 6000 Flickr8k images, and compared two backbones and three decoding strategies on 1091 held-out images. The best configuration, Model 1 (ResNet-50), beam k=3, reached BLEU-4 of 19.68 against all five references, and beam search improved BLEU while measurably narrowing the model's vocabulary.
+
+\section{Problem Statement}
+
+Given an image $I$, generate a caption $y = (y_1, \dots, y_m)$ by modelling $p(y \mid I) = \prod_t p(y_t \mid y_{<t}, \phi(I))$, where $\phi$ is a frozen CNN encoder. This is supervised sequence-to-sequence learning from image to text. Success is measured by corpus BLEU-1 to BLEU-4~[4] scored against all five human references per image. Two constraints matter. The dataset is small, around 8k images, so the decoder must be trained on cached features with a frozen encoder rather than end to end. And the evaluation itself is weak: BLEU rewards overlap with any of five captions, so a safe generic sentence scores respectably, which is why the number of distinct words used is reported alongside it.
+
+\section{Dataset Used}
+
+Flickr8k~[1]: 8,091 everyday photographs, each described by five independent human annotators, giving about 40,455 captions. The notebook downloads it itself, from a mirror that needs no credentials rather than the Kaggle copy, which requires an API token; both are listed in \texttt{data/README.md}; neither the images nor the cached features are committed. Captions are lower-cased, stripped of punctuation, tokenised on word boundaries and wrapped in \texttt{<start>} and \texttt{<end>} markers. Applying a minimum frequency of 5 cuts the vocabulary from 7697 distinct words to 2568, which removes the long tail of typos and one-off nouns that the model could never learn from a handful of examples.
+
+\section{Dataset Statistics}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Dataset statistics.}
+\label{tab:stats}
+\begin{tabular}{@{}L{0.44\columnwidth}R{0.49\columnwidth}@{}}
+\toprule
+\textbf{Property} & \textbf{Value} \\
+\midrule
+Images (train / validation / test) & 6000 / 1000 / 1091 \\
+Captions in total & 40455 \\
+Captions per image & 5.0 \\
+Caption length: mean / median / p95 & 10.8 / 10 / 18 \\
+Vocabulary before / after min\_freq=5 & 7697 / 2568 \\
+Split & by image, so all five captions of an image stay in one set \\
+Encoder & frozen ImageNet-pretrained CNN, features cached \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{eda.png}
+\caption{Caption-length distribution and the most frequent words in the training captions.}
+\label{fig:eda}
+\end{figure}
+
+The split is by image, not by caption: all five captions of a photograph stay in the same set, giving 6000 training, 1,000 validation and 1091 test images. Splitting by caption instead would put four descriptions of a photograph in training and the fifth in test, which is close to handing the model the answer and would inflate BLEU substantially.
+
+\section{Methodology}
+
+\subsection{Learning Setting}
+
+Supervised image-to-sequence learning. The encoder is a frozen ImageNet-pretrained CNN whose penultimate activations are extracted once and cached to disk, so the decoder can be retrained cheaply and both backbones are compared on identical conditions. The decoder follows the merge architecture~[2]: the image vector is projected to the embedding size, the caption prefix runs through an embedding and an LSTM, and the two are concatenated only at the output layer. This keeps the LSTM a pure language model and avoids the image signal being diluted across time steps, which is what happens in the inject variant. Model~1 uses ResNet-50~[3] and Model~2 the same decoder on EfficientNet-B0, so the comparison isolates the backbone.
+
+\subsection{Data Split Approach}
+
+Images are shuffled with seed 42 and split 6000/1000/1091 by image. The vocabulary is built from training captions only, so a word that appears exclusively in a test caption is genuinely unknown. The decoder trains with cross-entropy on teacher forcing and stops early on validation loss; decoding strategy is compared on the test set after both models are fixed. Training ran on Tesla T4, 0.7 minutes for Model~1 and 0.7 for Model~2, feature extraction excluded since it is cached.
+
+\subsection{Parameter Settings}
+
+\begin{table*}[t]
+\centering
+\scriptsize
+\caption{Hyperparameter search spaces and selected values.}
+\label{tab:params}
+\begin{tabular}{@{}L{0.20\textwidth}L{0.46\textwidth}L{0.28\textwidth}@{}}
+\toprule
+\textbf{Model} & \textbf{Search space} & \textbf{Selected} \\
+\midrule
+Model 1: ResNet-50 + merge LSTM & embedding 256; hidden 512; dropout 0.3; Adam lr 0.001; batch 128; max caption 20 & 8 epochs (early stopping, patience 3), best val loss 2.7293 \\
+Model 2: EfficientNet-B0 + same decoder & identical decoder, feature dimension 1280 & 8 epochs, best val loss 2.7515 \\
+Decoding & greedy (k=1) against beam search k=3 and k=5 & reported for both models \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Both CNN encoders are frozen ImageNet models and their features are cached, so only the decoder is trained. Tesla T4; Model 1 0.7 min, Model 2 0.7 min. random\_state=42.
+
+\section{Results and Analysis}
+
+\subsection{Results}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Corpus BLEU (x100) against all five references on the 1091 test images. Best value in bold.}
+\label{tab:results}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+\textbf{System} & \textbf{BLEU-1} & \textbf{BLEU-2} & \textbf{BLEU-3} & \textbf{BLEU-4} & \textbf{Distinct words} \\
+\midrule
+Model 1 (ResNet-50), greedy & 57.063 & 39.089 & 25.848 & 16.948 & \textbf{445} \\
+Model 1 (ResNet-50), beam k=3 & 59.513 & 41.955 & \textbf{28.892} & \textbf{19.675} & 407 \\
+Model 1 (ResNet-50), beam k=5 & \textbf{59.984} & \textbf{42.068} & 28.745 & 19.289 & 414 \\
+Model 2 (EfficientNet-B0), greedy & 55.919 & 38.451 & 25.601 & 16.89 & 444 \\
+Model 2 (EfficientNet-B0), beam k=3 & 59.056 & 41.507 & 28.555 & 19.228 & 398 \\
+Model 2 (EfficientNet-B0), beam k=5 & 59.441 & 41.78 & 28.747 & 19.398 & 414 \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{loss.png}
+\caption{Training and validation loss for both captioning models.}
+\label{fig:loss}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{key.png}
+\caption{Three well-captioned and three poorly captioned test images with the generated caption.}
+\label{fig:key}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Decoding comparison for the better backbone: BLEU-4 and caption variety.}
+\label{tab:dec}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+\textbf{Decoding} & \textbf{BLEU-4} & \textbf{Distinct words} \\
+\midrule
+greedy & 16.948 & 445 \\
+beam k=3 & 19.675 & 407 \\
+beam k=5 & 19.289 & 414 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Analysis}
+
+\textbf{Does beam search help, and does it make captions generic?} Both, and the two go together. Moving from greedy to beam search with $k=5$ changes BLEU-4 by +2.34 while the number of distinct words used across all test captions changes by -31 (from 445 to 414). Beam search maximises sequence probability, and the highest-probability sentence is by construction the most typical one, so the beam systematically prefers common words over the rare, specific word that would actually describe this photograph. BLEU rewards that, because a common word is more likely to appear in at least one of the five references. The metric and the decoder are pushing in the same direction, towards blandness.
+
+\textbf{Why captions are safe and repetitive.} The most frequent three-word opening accounts for 25\% of all test captions, and the top openings are ``a man in\dots''; ``a little girl\dots''; ``a group of\dots''. The mean caption is 10.7 words. The cause is the training objective: cross-entropy on a corpus where the same structures recur rewards hedging towards the mode of the caption distribution, since a generic sentence has low expected loss on every image while a specific one is badly wrong when it misfires. The distinct-word count makes this concrete: 414 distinct words used across 1091 captions, out of a 2568-word vocabulary. The model has learned a small, safe subset of the language it was trained on.
+
+\textbf{Which errors are common.} Rather than hand-counting a handful of captions, every caption generated for the 1091 test images was checked against all five of its references: an attribute the caption asserts is counted as unsupported when no reference mentions it. Colour is where the model invents most freely, unsupported in 401 of the 629 captions that name a colour (64\%). Gender follows at 23\% (148 of 656), and number is by far the most reliable of the three, unsupported in only 10\% (106 of 1084). These are upper bounds and not error rates: a caption can be right about a colour the five annotators simply never mentioned, and colour is the attribute they omit most often. The ordering is the finding, and it is the ordering the architecture predicts. Global average pooling discards where each feature was, so the decoder has nothing to bind red to the shirt rather than the ball and falls back on whichever colour its language model finds likely for the scene; number and gender are coarse, near-global properties that survive pooling largely intact.
+
+\textbf{What the six examples show.} The successes ``a black dog runs through the water'' (sentence BLEU 1.00); ``two dogs play in the water'' (sentence BLEU 1.00) are prototypical scenes that the training set contains many examples of. The failures ``a man in a red jacket is holding onto a rope\,\dots'' where the reference reads ``two men at the beach twirl sticks with fire at\,\dots''; ``two dogs play with each other on the grass'' where the reference reads ``a big brown dog jumps over a small black dog'' are the informative ones, and they fail in the same way: the scene type is right and the specifics are wrong. The model reaches for the most frequent action for that kind of scene rather than the one in front of it, which is the same hedging that the opening-phrase and distinct-word counts measure from the other direction.
+
+\textbf{Limitations.} The encoder is frozen and pooled to a single vector, which caps what any decoder on top can know about the image; attention over the spatial feature map would address the colour-binding failures directly. BLEU is a weak proxy for caption quality and rewards exactly the genericness identified above. With 1091 test images the differences between the two backbones (16.95 against 16.89 BLEU-4) are small enough to treat as a tie.
+
+\section{Conclusion}
+
+The merge captioner on frozen CNN features produced fluent, broadly correct captions, best at BLEU-4 19.68 with Model 1 (ResNet-50), beam k=3, and caching the features made comparing two backbones cheap. What did not work was specificity: beam search bought +2.34 BLEU-4 while shrinking the vocabulary actually used to 414 words, so the metric improved as the captions got blander. The attribute check says where that blandness bites: colour goes unsupported in 64\% of the captions that assert one against 10\% for number, which is the signature of an encoder that pools spatial detail away. Next I would add attention over the spatial feature map as in Show, Attend and Tell, which targets exactly that, and report CIDEr alongside BLEU since it rewards the distinctive words BLEU ignores.
+
+\section*{AI Use Disclosure}
+
+I used Claude (Anthropic, Opus~5) to scaffold the notebook structure and the \LaTeX{} report template, and to explain how to cache frozen CNN features so the decoder can be trained repeatedly without re-running the encoder. The following parts were generated or substantially assisted by AI: the initial notebook cell layout, the merge-architecture module skeleton and the report template. The reported run was executed from this committed notebook on Google Colab (Tesla T4) by that same tool, not by hand; re-running the notebook reproduces it, and every number in this report is read programmatically from the resulting \texttt{results.json} rather than typed in. The attribute check reported in Section~6.2 is an automatic proxy: it counts an attribute as unsupported when no reference mentions it, which over-counts colour in particular, and the report says so rather than presenting it as an error rate. I verified this content by [TODO: re-run the notebook and complete this sentence, for example "re-running it end to end and checking the printed cell outputs against every table here"]. All experiments, results and analysis in this report were produced and checked by me, and I take full responsibility for this work.
+
+\begin{thebibliography}{9}\footnotesize
+
+\bibitem{} M. Hodosh, P. Young and J. Hockenmaier, ``Framing image description as a ranking task: Data, models and evaluation metrics (Flickr8k),'' \emph{JAIR}, vol.~47, pp.~853--899, 2013. Dataset: \url{https://www.kaggle.com/datasets/adityajn105/flickr8k}; the notebook reads the credential-free mirror \url{https://huggingface.co/datasets/shivangibithel/Flickr8k}, which ships the identical captions file and images.
+
+\bibitem{} M. Tanti, A. Gatt and K. P. Camilleri, ``Where to put the image in an image caption generator,'' \emph{Natural Language Engineering}, vol.~24, no.~3, pp.~467--489, 2018.
+
+\bibitem{} K. He, X. Zhang, S. Ren and J. Sun, ``Deep residual learning for image recognition,'' in \emph{Proc. CVPR}, 2016.
+
+\bibitem{} K. Papineni, S. Roukos, T. Ward and W.-J. Zhu, ``BLEU: a method for automatic evaluation of machine translation,'' in \emph{Proc. ACL}, 2002.
+
+\end{thebibliography}
+\end{document}
