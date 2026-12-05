@@ -1,0 +1,256 @@
+{
+  "stats": [
+    [
+      "Samples (after cleaning)",
+      "1005 (25 duplicate mixes removed)"
+    ],
+    [
+      "Features (numeric / categorical / text)",
+      "8 / 0 / 0, plus 2 engineered"
+    ],
+    [
+      "Target range (MPa)",
+      "2.3 - 82.6"
+    ],
+    [
+      "Target mean +- sd (MPa)",
+      "35.3 +- 16.3"
+    ],
+    [
+      "Missing values (%)",
+      "0.0"
+    ],
+    [
+      "Age: median / max (days)",
+      "28 / 365"
+    ],
+    [
+      "Train / validation / test",
+      "804 / 5-fold CV on train / 201"
+    ]
+  ],
+  "figs": {
+    "eda": "figures/eda.png",
+    "key": "figures/key.png"
+  },
+  "params": [
+    [
+      "Linear Regression",
+      "no hyperparameters",
+      "-"
+    ],
+    [
+      "Polynomial + Ridge",
+      "degree in [1, 2, 3]; alpha in [0.01, 0.1, 1, 10, 100]",
+      "degree=3; alpha=0.1"
+    ],
+    [
+      "Random Forest",
+      "n_estimators in [200, 500]; max_depth in [None, 10, 20]; min_samples_leaf in [1, 2]",
+      "max_depth=None; min_samples_leaf=1; n_estimators=500"
+    ],
+    [
+      "Gradient Boosting",
+      "n_estimators in [300, 600]; learning_rate in [0.05, 0.1]; max_depth in [3, 5]",
+      "learning_rate=0.1; max_depth=5; n_estimators=300"
+    ],
+    [
+      "MLP Regressor",
+      "hidden_layer_sizes in [(64, 64), (128, 64)]; alpha in [0.0001, 0.01]",
+      "alpha=0.0001; hidden_layer_sizes=(64, 64)"
+    ]
+  ],
+  "params_note": "Values shown for the engineered-feature runs. Selection metric: 5-fold CV RMSE on the training split; random_state=42.",
+  "results": {
+    "cols": [
+      "Model",
+      "CV RMSE",
+      "MAE",
+      "RMSE",
+      "R2"
+    ],
+    "rows": [
+      [
+        "Linear Regression",
+        "6.85 +- 0.18",
+        5.76858826974395,
+        7.447584440314866,
+        0.8140734617746971
+      ],
+      [
+        "Polynomial + Ridge",
+        "5.23 +- 0.52",
+        3.8337664092706243,
+        5.497331312298122,
+        0.8986988595068
+      ],
+      [
+        "Random Forest",
+        "5.15 +- 0.33",
+        3.353194777777774,
+        4.85500964148346,
+        0.9209884275897412
+      ],
+      [
+        "Gradient Boosting",
+        "4.48 +- 0.42",
+        2.514504484847739,
+        4.190650911225487,
+        0.9411327862001363
+      ],
+      [
+        "MLP Regressor",
+        "4.73 +- 0.38",
+        3.6489049704702836,
+        5.097074978107043,
+        0.9129131553034638
+      ]
+    ],
+    "better": [
+      null,
+      null,
+      "min",
+      "min",
+      "max"
+    ]
+  },
+  "results_caption": "Test-set results in MPa with the engineered features. Best value in bold.",
+  "ablation": {
+    "cols": [
+      "Model",
+      "RMSE raw",
+      "RMSE + FE",
+      "Change"
+    ],
+    "rows": [
+      [
+        "Linear Regression",
+        11.191320210346136,
+        7.447584440314866,
+        -3.74373577003127
+      ],
+      [
+        "Polynomial + Ridge",
+        6.516695447732353,
+        5.497331312298122,
+        -1.0193641354342304
+      ],
+      [
+        "Random Forest",
+        5.209619057831344,
+        4.85500964148346,
+        -0.3546094163478841
+      ],
+      [
+        "Gradient Boosting",
+        4.265308198432479,
+        4.190650911225487,
+        -0.0746572872069926
+      ],
+      [
+        "MLP Regressor",
+        5.8749173360565505,
+        5.097074978107043,
+        -0.777842357949508
+      ]
+    ],
+    "better": []
+  },
+  "ablation_caption": "Effect of the two engineered features (water/cement ratio, log age) on test RMSE (MPa); negative change means the features helped.",
+  "fig_captions": {
+    "eda": "Age distribution, correlation of each input with strength, and strength against age and water/cement ratio.",
+    "key": "Predicted versus actual strength and the residual plot for the best model."
+  },
+  "extra_tables": [
+    {
+      "caption": "Test MAE (MPa) by curing-age band: linear baseline against Gradient Boosting.",
+      "cols": [
+        "Age band",
+        "n",
+        "MAE linear",
+        "MAE Gradient Boosting"
+      ],
+      "rows": [
+        [
+          "1-7 d",
+          56,
+          4.2532321743881605,
+          2.5266383208332175
+        ],
+        [
+          "8-28 d",
+          89,
+          6.229344291462792,
+          3.0526097945940167
+        ],
+        [
+          "29-90 d",
+          27,
+          5.622028686145443,
+          1.6811038881072973
+        ],
+        [
+          "> 90 d",
+          29,
+          7.417200827126955,
+          1.6155716824127866
+        ]
+      ],
+      "better": []
+    }
+  ],
+  "facts": {
+    "best": "Gradient Boosting",
+    "best_rmse": 4.190650911225487,
+    "best_mae": 2.514504484847739,
+    "best_r2": 0.9411327862001363,
+    "best_cv": 4.477570870902136,
+    "lin_rmse": 7.447584440314866,
+    "lin_mae": 5.76858826974395,
+    "lin_r2": 0.8140734617746971,
+    "lin_rmse_raw": 11.191320210346136,
+    "curvature_corr": 0.2944917428060147,
+    "improvement_pct": 43.73140788386528,
+    "band": {
+      "1-7 d": [
+        2.5266383208332175,
+        56
+      ],
+      "8-28 d": [
+        3.0526097945940167,
+        89
+      ],
+      "29-90 d": [
+        1.6811038881072973,
+        27
+      ],
+      "> 90 d": [
+        1.6155716824127866,
+        29
+      ]
+    },
+    "top_features": [
+      "wc_ratio",
+      "age",
+      "log_age"
+    ],
+    "top_importance": [
+      0.3656220021256644,
+      0.1871355435130278,
+      0.16888941421108236
+    ],
+    "helped": [
+      "Linear Regression",
+      "Polynomial + Ridge",
+      "Random Forest",
+      "Gradient Boosting",
+      "MLP Regressor"
+    ],
+    "hurt": [],
+    "n_dup": 25,
+    "n_test": 201,
+    "n_train": 804,
+    "fe_gain_lin": 3.74373577003127,
+    "fe_gain_best": 0.0746572872069926
+  }
+}
