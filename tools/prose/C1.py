@@ -21,6 +21,10 @@ def render(R, H):
     bucket = f["bucket"]
     short = list(bucket)[0]
     long = list(bucket)[-1]
+    # The best-scoring bucket for Model 1, found from the data rather than assumed, so the
+    # prose describes the shape the run actually produced.
+    peak = max(bucket, key=lambda k: bucket[k][0])
+    peak_v = bucket[peak][0]
     out = []
 
     out.append(r"\section{Introduction}")
@@ -138,12 +142,19 @@ def render(R, H):
         f"model has learned to read the English verb late when building the Urdu clause."
     )
     out.append(
-        f"\\textbf{{Length and beam search.}} BLEU falls with source length for my model: "
-        f"{bucket[short][0]:.2f} on {H['esc'](short)}-token sources against {bucket[long][0]:.2f} "
-        f"on {H['esc'](long)}-token sources, while MarianMT goes from {bucket[short][1]:.2f} to "
-        f"{bucket[long][1]:.2f}. The recurrent encoder compresses the sentence into a fixed "
-        f"vector, and attention mitigates but does not remove that bottleneck, so long sentences "
-        f"degrade faster for my model than for the Transformer. Beam search with $k=4$ is worth "
+        f"\\textbf{{Length and beam search.}} The relationship is not the monotonic decline I "
+        f"expected. Both systems score worst on the very shortest sources: "
+        f"{bucket[short][0]:.2f} for my model and {bucket[short][1]:.2f} for MarianMT on "
+        f"{H['esc'](short)}-token sentences, against {peak_v:.2f} and {bucket[peak][1]:.2f} at "
+        f"{H['esc'](peak)} tokens. Because the pretrained model dips in the same place, this is "
+        f"mostly the metric and the corpus rather than my encoder: a sentence of a few tokens "
+        f"offers almost no n-grams to match, so one wrong word collapses the score, and "
+        f"OPUS-100's shortest segments are subtitle fragments whose references are loose "
+        f"paraphrases. The genuine architectural difference shows at the other end: my model "
+        f"falls from {peak_v:.2f} to {bucket[long][0]:.2f} on {H['esc'](long)}-token sources "
+        f"while MarianMT holds at {bucket[long][1]:.2f}. That is the fixed-vector bottleneck, "
+        f"which attention mitigates but does not remove, whereas the Transformer attends across "
+        f"the whole sentence at every layer. Beam search with $k=4$ is worth "
         f"{f['beam_gain']:+.2f} BLEU over greedy: greedy decoding commits to a locally attractive "
         f"token and cannot recover, while the beam keeps alternatives alive until a better "
         f"complete sentence wins."
