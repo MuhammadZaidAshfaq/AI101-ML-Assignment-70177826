@@ -25,6 +25,18 @@ the remaining six count towards the bonus.
 | C2 | BBC news summarisation | [notebook](C2_News_Summarisation/C2_notebook.ipynb) | [PDF](C2_News_Summarisation/report/70177826_C2_Report.pdf) | bonus |
 | C3 | Image captioning | [notebook](C3_Image_Captioning/C3_notebook.ipynb) | [PDF](C3_Image_Captioning/report/70177826_C3_Report.pdf) | bonus |
 
+## Current status
+
+| Task | Notebook run | Report built | Where it ran |
+|---|---|---|---|
+| A1, A2, A3 | yes | yes | CPU |
+| B1, B3 | yes | yes | CPU |
+| B2 | yes | yes | CPU |
+| C1, C2, C3 | **not yet** | **not yet** | needs a GPU — see [POOL_C_ON_COLAB.md](POOL_C_ON_COLAB.md) |
+
+Pool C downloads its datasets and pretrained models from Hugging Face and Kaggle and needs a
+GPU, so it runs on Google Colab or a Kaggle GPU notebook rather than locally.
+
 ## How to run
 
 ```bash
