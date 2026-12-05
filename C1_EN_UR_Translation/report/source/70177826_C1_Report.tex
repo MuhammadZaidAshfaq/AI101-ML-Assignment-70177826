@@ -47,19 +47,33 @@ English to Urdu is a hard pair and an under-served one. Urdu is written right to
 
 \section{Problem Statement}
 
-Given a source sentence $x = (x_1, \dots, x_n)$ in English, generate a target sequence $y = (y_1, \dots, y_m)$ in Urdu by modelling $p(y \mid x) = \prod_{t} p(y_t \mid y_{<t}, x)$. This is supervised sequence-to-sequence learning. Success is measured by sacreBLEU~[4] and chrF on the official 2,000-pair test set; chrF scores character n-grams and so is fairer to a morphologically rich language than word-level BLEU. OPUS-100 is noisy and misaligned in places, so cleaning it is part of the task.
+Given a source sentence $x = (x_1, \dots, x_n)$ in English, generate a target sequence $y = (y_1, \dots, y_m)$ in Urdu by modelling $p(y \mid x) = \prod_{t} p(y_t \mid y_{<t}, x)$. This is supervised sequence-to-sequence learning, measured by sacreBLEU~[4] and chrF on the official 2,000-pair test set; chrF scores character n-grams and so is fairer to a morphologically rich language. OPUS-100 is noisy, so cleaning it is part of the task.
 
 \section{Dataset Used}
 
-OPUS-100~[1], English--Urdu, from Hugging Face (CC~BY~4.0): a web-collected corpus of subtitles and software localisation, roughly 750k training pairs plus official 2,000-pair validation and test sets. I work from a cleaned subset of the first 100k. Five filters are applied in order, each counted in Table~\ref{tab:extra0}: empty sides, duplicate pairs, targets with no Urdu script (some are untranslated English), sentences over 30 tokens, and length ratios above 3. In total 40206 pairs were removed, leaving 59794. The test set is left as published so the scores stay comparable.
+OPUS-100~[1], English--Urdu, from Hugging Face (CC~BY~4.0): a web-collected corpus of subtitles and software localisation, roughly 750k training pairs plus official 2,000-pair validation and test sets. I work from a cleaned subset of the first 100k. Five filters are applied in order, each counted in Table~\ref{tab:extra0}: empty sides, duplicate pairs, targets with no Urdu script, sentences over 30 tokens and length ratios above 3, removing 40206 pairs and leaving 59794. The test set is left as published so the scores stay comparable.
 
 \section{Dataset Statistics}
 
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth,height=2.3cm,keepaspectratio]{eda.png}
+\caption{Sentence-length distributions after cleaning and English against Urdu length per pair.}
+\label{fig:eda}
+\end{figure}
+
 \begin{figure*}[!t]
 \centering
-\includegraphics[width=\textwidth,height=3.0cm,keepaspectratio]{key.png}
+\includegraphics[width=\textwidth,height=2.1cm,keepaspectratio]{key.png}
 \caption{Left: training and validation loss for Model 1, stopped early on validation loss. Centre and right: attention weights for two test sentences, with output positions numbered because Urdu script does not render in this template.}
 \label{fig:key}
+\end{figure*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{examples.pdf}
+\caption{Ten test sentences with the reference, Model 1 (beam k=4) and MarianMT. Urdu is rendered as an image because pdflatex cannot typeset Nastaliq.}
+\label{fig:examples}
 \end{figure*}
 
 \begin{table}[t]
@@ -101,7 +115,7 @@ Drop length ratio > 3 & 59794 & 214 \\
 \end{tabular}
 \end{table}
 
-Tokenisation is word level, capped at 16k per language with minimum frequency 2, chosen over BPE deliberately: the test OOV rate is 3.2\% for English and 5.5\% for Urdu, and word-level units keep each heat-map column a real word. The cost is that every unseen Urdu inflection becomes an \texttt{<unk>}; SentencePiece with about 8k merges would be the better choice.
+Tokenisation is word level, capped at 16k per language with minimum frequency 2: the test OOV rate is 3.2\% for English and 5.5\% for Urdu, and word-level units keep each heat-map column a real word. The cost is that every unseen Urdu inflection becomes an \texttt{<unk>}; SentencePiece with about 8k merges would be the better choice.
 
 \section{Methodology}
 
@@ -111,7 +125,7 @@ Model~1 is a bidirectional GRU encoder and a GRU decoder with Bahdanau additive 
 
 \subsection{Data Split Approach}
 
-The official OPUS-100 splits are used as given: a cleaned training subset, the published validation split for early stopping, and the published test split, scored once. Seed 42 for NumPy, Python and PyTorch. Leakage is prevented by deduplicating the training pool and building both vocabularies from training sentences alone, so test words absent from training are genuinely unknown rather than quietly present in the embedding table. Training ran on Tesla T4 for 19.4 minutes over 5 epochs.
+The official OPUS-100 splits are used as given: a cleaned training subset, the published validation split for early stopping, and the published test split, scored once. Seed 42 for NumPy, Python and PyTorch. Leakage is prevented by deduplicating the training pool and building both vocabularies from training sentences alone, so test words absent from training are genuinely unknown rather than quietly present in the embedding table. Training ran on Tesla T4 for 19.4 min over 5 epochs.
 
 \subsection{Parameter Settings}
 
@@ -173,24 +187,17 @@ Model 2: MarianMT (pretrained) & \textbf{26.734} & \textbf{43.992} \\
 
 \subsection{Analysis}
 
-\textbf{How large is the gap, and why?} MarianMT scores 26.73 BLEU against my 5.11, roughly 5.2 times higher, and the chrF gap (43.99 against 19.65) is narrower, which says my model produces partially right words more often than BLEU's exact matching rewards. Three things explain it: MarianMT trains on the full OPUS collection, tens of times more data than my 59794 pairs; it uses subword units, so it never emits \texttt{<unk>}; and it is a Transformer rather than a single recurrent state. Contamination should temper the comparison too -- MarianMT trained on OPUS data and this test split comes from the same collection, so some test sentences may have been seen in training.
+\textbf{How large is the gap, and why?} MarianMT scores 26.73 BLEU against my 5.11, roughly 5.2 times higher; the chrF gap (43.99 against 19.65) is narrower, so my model produces partially right words more often than BLEU's exact matching rewards. Three things explain it: MarianMT trains on the full OPUS collection, tens of times more data than my 59794 pairs; it uses subword units, so it never emits \texttt{<unk>}; and it is a Transformer, not a single recurrent state. Contamination also tempers the comparison: MarianMT trained on OPUS data and this test split comes from the same collection.
 
-\textbf{Which errors dominate.} Reading the ten examples and the aggregate counts: 23.9\% of my outputs contain at least one \texttt{<unk>}, 11.3\% contain a three-word repetition, and 0.0\% are empty. The mean output is 0.90 times the reference length. But the counts understate the problem: in Figure~\ref{fig:examples} most outputs are fluent Urdu with little relation to the source. The attention maps explain why. Instead of the anti-diagonal band a working translation model produces, attention in Figure~\ref{fig:key} has collapsed onto the first source token and stays there for nearly every output position. The alignment never formed, so the decoder runs close to an unconditioned language model on a near-constant context vector. That one fact accounts for the hallucinated content, the gap to MarianMT, and why beam search buys so little (+0.99 BLEU): searching harder over a badly conditioned distribution finds a more probable sentence, not a more faithful one. The \texttt{<unk>} rate is a real but secondary cost.
+\textbf{Which errors dominate.} 23.9\% of my outputs contain an \texttt{<unk>}, 11.3\% a three-word repetition and 0.0\% are empty, at 0.90 times the reference length. The counts understate it: in Figure~\ref{fig:examples} most outputs are fluent Urdu with little relation to the source, and Figure~\ref{fig:key} shows why. Instead of an anti-diagonal band, attention has collapsed onto the first source token and stays there for nearly every output position, so the decoder runs close to an unconditioned language model. That accounts for the hallucinated content, the gap to MarianMT, and why beam search buys so little (+0.99 BLEU): searching harder over a badly conditioned distribution finds a more probable sentence, not a more faithful one. Hallucination dominates; \texttt{<unk>} and repetition are secondary.
 
-\textbf{Length and beam search.} The relationship is not the monotonic decline I expected. Both systems score worst on the very shortest sources: 1.48 for my model and 22.78 for MarianMT on 1-5-token sentences, against 6.14 and 27.75 at 6-10 tokens. Because the pretrained model dips in the same place, this is the metric and the corpus rather than my encoder: a short sentence offers almost no n-grams to match, and OPUS-100's shortest segments are subtitle fragments with loose references. The architectural difference shows at the other end: my model falls from 6.14 to 4.72 on 21-30+-token sources while MarianMT holds at 27.53 -- the fixed-vector bottleneck, which attention mitigates but does not remove. Beam search is worth +0.99 BLEU over greedy, which commits to a locally attractive token and cannot recover.
+\textbf{Length and beam search.} The decline is not monotonic. Both systems score worst on the shortest sources, 1.48 and 22.78 on 1-5-token sentences against 6.14 and 27.75 at 6-10. Because the pretrained model dips in the same place this is the metric and the corpus, not my encoder: short sentences offer few n-grams to match. The architectural difference shows at the other end, where my model falls to 4.72 on 21-30+-token sources while MarianMT holds at 27.53 -- the fixed-vector bottleneck that attention mitigates but does not remove. Beam search is worth +0.99 BLEU over greedy.
 
-\textbf{Limitations.} These numbers are a lower bound on the architecture: a fraction of the data for a fraction of the usual time. The contamination concern also makes the MarianMT comparison indicative rather than definitive.
+\textbf{Limitations.} These numbers are a lower bound: a fraction of the data for a fraction of the usual time, and contamination makes the MarianMT comparison indicative.
 
 \section{Conclusion}
 
-The pipeline works end to end, but the model itself does not translate: 5.11 BLEU and 19.65 chrF against MarianMT's 26.73 and 43.99. The attention maps show why -- the alignment collapsed onto the first source token, so the decoder produces Urdu-shaped text without conditioning on the English. Validation loss bottomed early and rose for three straight epochs, so the run did not stop too soon; more epochs would have overfitted further, not fixed the alignment. 59794 pairs and 19 minutes are not enough to learn attention from scratch here. In order of expected effect: a lower learning rate with warmup, SentencePiece with about 8k merges, and fine-tuning MarianMT for one epoch on the same subset.
-
-\begin{figure*}[!t]
-\centering
-\includegraphics[width=\textwidth]{examples.pdf}
-\caption{Ten test sentences with the reference, Model 1 (beam k=4) and MarianMT. Urdu is rendered as an image because pdflatex cannot typeset Nastaliq.}
-\label{fig:examples}
-\end{figure*}
+The pipeline works end to end, but the model itself does not translate: 5.11 BLEU and 19.65 chrF against MarianMT's 26.73 and 43.99, because the alignment collapsed onto the first source token and the decoder never conditioned on the English. Validation loss bottomed early and then rose for three straight epochs, so the run did not stop too soon: 59794 pairs and 19 minutes are not enough to learn attention from scratch. Next: a lower learning rate with warmup, SentencePiece, and fine-tuning MarianMT.
 
 \section*{AI Use Disclosure}
 

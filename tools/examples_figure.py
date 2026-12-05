@@ -30,13 +30,19 @@ COLS = [("Source (English)", "source", False),
         ("Model 1 (GRU + attention)", "model1", True),
         ("Model 2 (MarianMT)", "marian", True)]
 WIDTHS = ["22%", "26%", "26%", "26%"]
+# One OPUS-100 test sentence is a long Quranic verse whose four cells alone are taller than
+# the rest of the table put together. Clipping the displayed text keeps all ten examples and
+# all four columns while letting the float sit on page 2, where the report's content has to
+# end. The untruncated strings stay in results.json.
+CLIP_EN, CLIP_UR = 72, 88
 
 
 def data_uri(name):
     return "data:font/ttf;base64," + base64.b64encode((FONTS / name).read_bytes()).decode()
 
 
-MAX_H_IN = 9.2           # the tallest float that still leaves room for its caption on A4
+MAX_H_IN = 2.80          # a full-width float costs twice its height in column space,
+                         # and the report's content has to end on page 2
 
 
 def build_html(examples, ur_pt, lh, en_pt, pad):
@@ -45,6 +51,10 @@ def build_html(examples, ur_pt, lh, en_pt, pad):
     head = "".join(
         f'<th style="width:{w}" class="{"ur" if rtl else "en"}">{_html.escape(t)}</th>'
         for (t, _, rtl), w in zip(COLS, WIDTHS))
+    def clip(t, n):
+        t = str(t)
+        return t if len(t) <= n else t[:n].rsplit(" ", 1)[0] + " \u2026"
+
     def cell(text):
         """Escape, then isolate <unk>.
 
@@ -59,7 +69,7 @@ def build_html(examples, ur_pt, lh, en_pt, pad):
     for i, ex in enumerate(examples):
         cells = "".join(
             f'<td class="{"ur" if rtl else "en"}" {"dir=rtl" if rtl else "dir=ltr"}>'
-            f'{cell(ex[key])}</td>'
+            f'{cell(clip(ex[key], CLIP_UR if rtl else CLIP_EN))}</td>'
             for _, key, rtl in COLS)
         body.append(f"<tr><td class='n'>{i + 1}</td>{cells}</tr>")
     return f"""<!doctype html><html><head><meta charset="utf-8"><style>
@@ -95,7 +105,8 @@ def main():
     # type down until all ten examples fit one page rather than dropping any of them.
     ladder = [(8.6, 2.05, 7.4, 3.2), (8.2, 1.95, 7.1, 2.9), (7.8, 1.85, 6.8, 2.6),
               (7.4, 1.78, 6.5, 2.4), (7.0, 1.72, 6.2, 2.2), (6.6, 1.68, 5.9, 2.0),
-              (6.2, 1.62, 5.6, 1.8)]
+              (6.2, 1.62, 5.6, 1.8), (5.9, 1.58, 5.4, 1.7),
+              (5.6, 1.54, 5.2, 1.6)]
 
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
