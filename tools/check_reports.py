@@ -49,8 +49,10 @@ def c1_results():
                   ["Vocabulary (English / Urdu)", "16000 / 16000"],
                   ["OOV rate on test (English / Urdu)", "3.10% / 7.40%"],
                   ["Tokenisation", "word level, min_freq=2, cap 16000"]],
-        "figs": {"eda": "figures/eda.png", "loss": "figures/loss.png", "key": "figures/key.png"},
-        "fig_captions": {"eda": "placeholder", "loss": "placeholder", "key": "placeholder"},
+        "figs": {"eda": "figures/eda.png", "loss": "figures/loss.png", "key": "figures/key.png",
+                 "examples": "figures/examples.png"},
+        "fig_captions": {"eda": "placeholder", "loss": "placeholder", "key": "placeholder",
+                         "examples": "placeholder examples"},
         "params": [["GRU + Bahdanau attention (Model 1)", "embedding 256; hidden 512; Adam lr 0.001", "12 epochs"],
                    ["MarianMT opus-mt-en-ur (Model 2)", "pretrained", "beam search, num_beams=4"]],
         "params_note": "Model 1 trained on Tesla T4 for 54.0 minutes.",
@@ -64,6 +66,7 @@ def c1_results():
             tbl(["Source length (tokens)", "n", "Model 1 BLEU", "MarianMT BLEU"],
                 [["1-5", 620, 9.1, 21.3], ["6-10", 701, 7.4, 19.2], ["11-20", 500, 5.9, 17.1], ["21-30+", 179, 4.2, 14.8]]),
         ],
+        "examples": [],
         "facts": dict(bleu_greedy=6.12, chrf_greedy=28.4, bleu_beam=7.05, chrf_beam=30.1,
                       bleu_marian=18.9, chrf_marian=45.2, beam_gain=0.93, gap=11.85, gap_ratio=2.68,
                       unk_rate=0.41, rep_rate=0.07, empty_rate=0.01, len_ratio=0.92,
@@ -95,6 +98,11 @@ def c2_results():
                         ["Model 2: t5-small (fine-tuned)", 29.6, 9.1, 23.4, 20.3]],
                        [None, "max", "max", "max", None]),
         "results_caption": "placeholder",
+        "examples_table": tbl(["Reference", "Model 1 (GRU + attention)", "Model 2 (t5-small)"],
+                              [["a council decision on local housing was approved",
+                                "the council said it was a council of the",
+                                "a council has approved plans for new housing"]] * 5,
+                              caption="Five test articles with the reference summary and both models' output."),
         "facts": dict(lead_r1=16.4, lead_r2=1.8, lead_rl=11.9, m1_r1=14.2, m1_r2=1.4, m1_rl=11.1,
                       m2_r1=29.6, m2_r2=9.1, m2_rl=23.4,
                       gen_len={"Lead-1 baseline": 24.1, "Model 1: GRU + attention": 17.8,
@@ -165,7 +173,7 @@ def main():
         dest = WORK / folder
         if task in MOCKS:
             (dest / "results.json").write_text(json.dumps(MOCKS[task](), indent=2))
-            placeholder_figs(dest, ["eda", "loss", "key"])
+            placeholder_figs(dest, ["eda", "loss", "key", "examples"])
         elif task != "A1":
             smoke = SMOKE / folder / "task"
             if not (smoke / "results.json").exists():

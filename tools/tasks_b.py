@@ -262,7 +262,11 @@ R.set("facts", dict(
 ))
 print("results.json written")'''
     ]))
-    build("B1_Fake_Job_Postings", "B1_notebook.ipynb", "B1 - Detecting Fraudulent Job Postings", S)
+    build("B1_Fake_Job_Postings", "B1_notebook.ipynb", "B1 - Detecting Fraudulent Job Postings", S, citations=[
+        'S. Bansal, "Real or Fake: Fake Job Posting Prediction (EMSCAD)", Kaggle, 2020. https://www.kaggle.com/datasets/shivamb/real-or-fake-fake-jobposting-prediction (CC BY-NC-SA 4.0).',
+        'S. Vidros, C. Kolias, G. Kambourakis and L. Akoglu, "Automatic detection of online recruitment frauds", Future Internet 9(1), 2017.',
+        'F. Pedregosa et al., "Scikit-learn: Machine learning in Python", JMLR 12, pp. 2825-2830, 2011.',
+    ])
 
 
 def b2():
@@ -491,7 +495,10 @@ R.set("facts", dict(
 ))
 print("results.json written")'''
     ]))
-    build("B2_Wine_Reviews", "B2_notebook.ipynb", "B2 - Predicting Wine Critic Scores from Tasting Notes and Metadata", S)
+    build("B2_Wine_Reviews", "B2_notebook.ipynb", "B2 - Predicting Wine Critic Scores from Tasting Notes and Metadata", S, citations=[
+        'Z. Thoutt, "Wine Reviews (WineEnthusiast)", Kaggle, 2017. https://www.kaggle.com/datasets/zynicide/wine-reviews (CC BY-NC-SA 4.0).',
+        'F. Pedregosa et al., "Scikit-learn: Machine learning in Python", JMLR 12, pp. 2825-2830, 2011.',
+    ])
 
 
 def b3():
@@ -716,7 +723,10 @@ R.set("facts", dict(
 ))
 print("results.json written")'''
     ]))
-    build("B3_Clothing_Reviews", "B3_notebook.ipynb", "B3 - Predicting Star Ratings of E-Commerce Clothing Reviews", S)
+    build("B3_Clothing_Reviews", "B3_notebook.ipynb", "B3 - Predicting Star Ratings of E-Commerce Clothing Reviews", S, citations=[
+        'N. Brooks, "Women\'s E-Commerce Clothing Reviews", Kaggle, 2018. https://www.kaggle.com/datasets/nicapotato/womens-ecommerce-clothing-reviews (CC0).',
+        'F. Pedregosa et al., "Scikit-learn: Machine learning in Python", JMLR 12, pp. 2825-2830, 2011.',
+    ])
 
 
 if __name__ == "__main__":

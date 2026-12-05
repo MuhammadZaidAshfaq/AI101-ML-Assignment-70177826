@@ -214,7 +214,13 @@ R.set("extra_tables", R.d["extra_tables"] + [{
     "cols": ["Source length (tokens)", "n", "Model 1 BLEU", "MarianMT BLEU"], "rows": bucket_rows, "better": []}])
 print(bucket_rows)''',
         '''show = [i for i, s in enumerate(src_te) if 4 <= len(s) <= 9][:2]
-fig, ax = plt.subplots(1, 2, figsize=(7.0, 3.0))
+fig, axs = plt.subplots(1, 3, figsize=(9.6, 3.0))
+ep = range(1, len(hist["train"]) + 1)
+axs[0].plot(ep, hist["train"], "k-o", ms=3, label="train")
+axs[0].plot(ep, hist["val"], "0.5", ls="--", marker="s", ms=3, label="validation")
+axs[0].set_xlabel("epoch"); axs[0].set_ylabel("cross-entropy loss")
+axs[0].set_title("Model 1 training curve", fontsize=8); axs[0].legend(fontsize=6)
+ax = axs[1:]
 for a, i in zip(ax, show):
     s = pad_batch([X_te[i]], DEVICE)
     out, att = model.greedy(s, (s != PAD).sum(1), max_len=20, return_att=True)
@@ -228,8 +234,8 @@ plt.tight_layout(); savefig(fig, "key"); plt.show()
 R.update("figs", {"key": "figures/key.png"})
 R.set("fig_captions", {
     "eda": "Sentence-length distributions after cleaning and English against Urdu length per pair.",
-    "key": "Attention weights for two test sentences; output positions are numbered because Urdu script does not render in this template.",
-    "loss": "Training and validation loss for Model 1, stopped early on validation loss."})'''
+    "key": "Left: training and validation loss for Model 1, stopped early on validation loss. Centre and right: attention weights for two test sentences, with output positions numbered because Urdu script does not render in this template.",
+    "loss": "Training and validation loss for Model 1."})'''
     ]))
 
     S.append(("6.2 Error analysis over ten examples", [
@@ -248,7 +254,46 @@ print(f"outputs containing <unk>: {unk_rate * 100:.1f}%  with a 3-gram repeat: {
 examples = [{"source": srcs[i], "reference": refs[i], "model1": beam_out[i], "marian": marian_out[i]}
             for i in range(0, min(len(srcs), 2000), 200)][:10]
 pd.DataFrame(examples).to_csv("figures/examples_c1.csv", index=False)
-print("ten examples written to figures/examples_c1.csv (paste a screenshot into the report for Urdu script)")''',
+
+# Render the table as an image. pdflatex cannot typeset Urdu, so the report embeds this PNG.
+import matplotlib.font_manager as fm
+urdu = None
+for cand in ["Noto Nastaliq Urdu", "Noto Naskh Arabic", "Jameel Noori Nastaleeq", "Nafees Nastaleeq"]:
+    try:
+        fm.findfont(cand, fallback_to_default=False)
+        urdu = cand
+        break
+    except Exception:
+        continue
+if urdu is None:
+    print("No Urdu font found. On Colab run:  !apt-get -qq install fonts-noto-core fonts-nafees")
+    print("then re-run this cell; otherwise paste a screenshot of examples_c1.csv into the report.")
+else:
+    print("using font:", urdu)
+
+def shape(s):
+    """Urdu is right-to-left; matplotlib does not reorder, so reverse for display."""
+    return s[::-1]
+
+fig, ax = plt.subplots(figsize=(13, 0.62 * len(examples) + 0.9))
+ax.axis("off")
+cells = [[e["source"][:58],
+          shape(e["reference"][:48]), shape(e["model1"][:48]), shape(e["marian"][:48])]
+         for e in examples]
+tb = ax.table(cellText=cells, colLabels=["Source (English)", "Reference (Urdu)",
+                                         "Model 1 (beam)", "Model 2 MarianMT"],
+              cellLoc="left", loc="center")
+tb.auto_set_font_size(False); tb.set_fontsize(7); tb.scale(1, 1.5)
+for (r, c), cell in tb.get_celld().items():
+    if c > 0 and urdu:
+        cell.get_text().set_fontfamily(urdu)
+    if r == 0:
+        cell.get_text().set_fontweight("bold")
+ax.set_title("Ten test translations", fontsize=9)
+savefig(fig, "examples"); plt.show()
+R.update("figs", {"examples": "figures/examples.png"})
+R.update("fig_captions", {"examples": "Ten test sentences with the reference, Model 1 (beam k=4) and MarianMT. Urdu is rendered as an image because pdflatex cannot typeset Nastaliq."})
+R.set("examples", examples)''',
         '''R.set("facts", dict(
     bleu_greedy=rows[0][1], chrf_greedy=rows[0][2],
     bleu_beam=rows[1][1], chrf_beam=rows[1][2],
@@ -265,7 +310,12 @@ print("ten examples written to figures/examples_c1.csv (paste a screenshot into 
 print("results.json written")'''
     ]))
     build("C1_EN_UR_Translation", "C1_notebook.ipynb",
-          "C1 - English-to-Urdu Neural Machine Translation", S, header=HEADER_C)
+          "C1 - English-to-Urdu Neural Machine Translation", S, header=HEADER_C, citations=[
+        'B. Zhang, P. Williams, I. Titov and R. Sennrich, "Improving massively multilingual neural machine translation and zero-shot translation (OPUS-100)", ACL 2020. Dataset: https://huggingface.co/datasets/Helsinki-NLP/opus-100 (CC BY 4.0).',
+        'J. Tiedemann and S. Thottingal, "OPUS-MT: Building open translation services for the world", EAMT 2020. Model: https://huggingface.co/Helsinki-NLP/opus-mt-en-ur',
+        'D. Bahdanau, K. Cho and Y. Bengio, "Neural machine translation by jointly learning to align and translate", ICLR 2015.',
+        'M. Post, "A call for clarity in reporting BLEU scores", WMT 2018 (sacreBLEU).',
+    ])
 
 
 def c2():
@@ -480,6 +530,11 @@ examples = [{"article": " ".join(test["document"][i].split()[:45]) + " ...",
              "reference": test["summary"][i], "model1": m1_out[i], "model2": m2_out[i]}
             for i in range(5)]
 pd.DataFrame(examples).to_csv("figures/examples_c2.csv", index=False)
+R.set("examples_table", {
+    "caption": "Five test articles with the reference summary and both models' output (truncated to fit).",
+    "cols": ["Reference", "Model 1 (GRU + attention)", "Model 2 (t5-small)"],
+    "rows": [[e["reference"][:62], e["model1"][:62], e["model2"][:62]] for e in examples],
+    "better": []})
 
 R.set("facts", dict(
     lead_r1=rows[0][1], lead_r2=rows[0][2], lead_rl=rows[0][3],
@@ -496,7 +551,12 @@ R.set("facts", dict(
 print("results.json written")'''
     ]))
     build("C2_News_Summarisation", "C2_notebook.ipynb",
-          "C2 - Abstractive Summarisation of BBC News Articles", S, header=HEADER_C)
+          "C2 - Abstractive Summarisation of BBC News Articles", S, header=HEADER_C, citations=[
+        'S. Narayan, S. B. Cohen and M. Lapata, "Don\'t give me the details, just the summary! Topic-aware convolutional neural networks for extreme summarization", EMNLP 2018. Dataset: https://huggingface.co/datasets/EdinburghNLP/xsum',
+        'C. Raffel et al., "Exploring the limits of transfer learning with a unified text-to-text transformer (T5)", JMLR 21, pp. 1-67, 2020.',
+        'C.-Y. Lin, "ROUGE: A package for automatic evaluation of summaries", Text Summarization Branches Out, 2004.',
+        'D. Bahdanau, K. Cho and Y. Bengio, "Neural machine translation by jointly learning to align and translate", ICLR 2015.',
+    ])
 
 
 def c3():
@@ -834,7 +894,12 @@ R.set("facts", dict(
 print("results.json written")'''
     ]))
     build("C3_Image_Captioning", "C3_notebook.ipynb",
-          "C3 - Image Captioning with a CNN Encoder and an LSTM Decoder", S, header=HEADER_C)
+          "C3 - Image Captioning with a CNN Encoder and an LSTM Decoder", S, header=HEADER_C, citations=[
+        'M. Hodosh, P. Young and J. Hockenmaier, "Framing image description as a ranking task (Flickr8k)", JAIR 47, pp. 853-899, 2013. Dataset: https://www.kaggle.com/datasets/adityajn105/flickr8k',
+        'M. Tanti, A. Gatt and K. P. Camilleri, "Where to put the image in an image caption generator", Natural Language Engineering 24(3), pp. 467-489, 2018 (merge architecture).',
+        'K. He, X. Zhang, S. Ren and J. Sun, "Deep residual learning for image recognition", CVPR 2016 (ResNet-50 encoder).',
+        'K. Papineni, S. Roukos, T. Ward and W.-J. Zhu, "BLEU: a method for automatic evaluation of machine translation", ACL 2002.',
+    ])
 
 
 if __name__ == "__main__":

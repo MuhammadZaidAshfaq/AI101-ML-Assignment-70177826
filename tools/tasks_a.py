@@ -201,7 +201,10 @@ R.set("facts", dict(
 ))
 print("results.json written")'''
     ]))
-    build("A1_Breast_Cancer", "A1_notebook.ipynb", "A1 - Breast Cancer Diagnosis from Cell-Nucleus Measurements", S)
+    build("A1_Breast_Cancer", "A1_notebook.ipynb", "A1 - Breast Cancer Diagnosis from Cell-Nucleus Measurements", S, citations=[
+        'W. Wolberg, O. Mangasarian, N. Street and W. Street, "Breast Cancer Wisconsin (Diagnostic)", UCI Machine Learning Repository, 1993, id 17. https://doi.org/10.24432/C5DW2B (CC BY 4.0). Loaded via `sklearn.datasets.load_breast_cancer`.',
+        'F. Pedregosa et al., "Scikit-learn: Machine learning in Python", JMLR 12, pp. 2825-2830, 2011.',
+    ])
 
 
 def a2():
@@ -394,7 +397,11 @@ R.set("facts", dict(
 ))
 print("results.json written")'''
     ]))
-    build("A2_Concrete_Strength", "A2_notebook.ipynb", "A2 - Predicting Concrete Compressive Strength", S)
+    build("A2_Concrete_Strength", "A2_notebook.ipynb", "A2 - Predicting Concrete Compressive Strength", S, citations=[
+        'I.-C. Yeh, "Concrete Compressive Strength", UCI Machine Learning Repository, 1998, id 165. https://doi.org/10.24432/C5PK67 (CC BY 4.0).',
+        'I.-C. Yeh, "Modeling of strength of high-performance concrete using artificial neural networks", Cement and Concrete Research 28(12), pp. 1797-1808, 1998.',
+        'F. Pedregosa et al., "Scikit-learn: Machine learning in Python", JMLR 12, pp. 2825-2830, 2011.',
+    ])
 
 
 def a3():
@@ -582,7 +589,11 @@ R.set("facts", dict(
 ))
 print("results.json written")'''
     ]))
-    build("A3_Dry_Bean", "A3_notebook.ipynb", "A3 - Dry Bean Variety Recognition from Shape Features", S)
+    build("A3_Dry_Bean", "A3_notebook.ipynb", "A3 - Dry Bean Variety Recognition from Shape Features", S, citations=[
+        'M. Koklu and I. A. Ozkan, "Dry Bean Dataset", UCI Machine Learning Repository, 2020, id 602. https://doi.org/10.24432/C50S4B (CC BY 4.0).',
+        'M. Koklu and I. A. Ozkan, "Multiclass classification of dry beans using computer vision and machine learning techniques", Computers and Electronics in Agriculture 174, 2020.',
+        'F. Pedregosa et al., "Scikit-learn: Machine learning in Python", JMLR 12, pp. 2825-2830, 2011.',
+    ])
 
 
 if __name__ == "__main__":

@@ -74,7 +74,7 @@ def render(R, H):
     out.append(r"\section{Dataset Statistics}")
     out.append(H["stats_table"](R["stats"]))
     out.append(t(R["extra_tables"][0], "extra0", R["extra_tables"][0]["caption"]))
-    out.append(H["figure"]("eda.png", R["fig_captions"]["eda"], "eda"))
+    out.append(H["figure"]("eda.png", R["fig_captions"]["eda"], "eda", maxheight="3.4cm"))
     out.append(
         f"Tokenisation is word level with a vocabulary capped at 16k per language and a minimum "
         f"frequency of 2. I chose this over BPE deliberately: the resulting test OOV rate is "
@@ -114,9 +114,10 @@ def render(R, H):
     out.append(r"\section{Results and Analysis}")
     out.append(r"\subsection{Results}")
     out.append(t(R["results"], "results", R["results_caption"]))
-    out.append(H["figure"]("loss.png", R["fig_captions"]["loss"], "loss"))
-    out.append(H["figure"]("key.png", R["fig_captions"]["key"], "key"))
+    out.append(H["figure"]("key.png", R["fig_captions"]["key"], "key", star=True, maxheight="4.0cm"))
     out.append(t(R["extra_tables"][1], "bucket", R["extra_tables"][1]["caption"]))
+    if "examples" in R.get("figs", {}):
+        out.append(H["figure"]("examples.png", R["fig_captions"]["examples"], "examples", star=True, maxheight="5.6cm"))
 
     out.append(r"\subsection{Analysis}")
     ratio = f.get("gap_ratio") or 0

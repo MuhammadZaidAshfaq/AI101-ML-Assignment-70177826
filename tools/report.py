@@ -20,7 +20,7 @@ PROSE = Path(__file__).resolve().parent / "prose"
 NAME = "Zaid Ashfaq"
 ROLL = "70177826"
 SECTION = "BSRAI"
-REPO_URL = f"https://github.com/zaidashfaq/AI101-ML-Assignment-{ROLL}"
+REPO_URL = f"https://github.com/MuhammadZaidAshfaq/AI101-ML-Assignment-{ROLL}"
 
 FOLDERS = {
     "A1": "A1_Breast_Cancer", "A2": "A2_Concrete_Strength", "A3": "A3_Dry_Bean",
@@ -135,19 +135,30 @@ def stats_table(stats, caption="Dataset statistics."):
 
 
 def params_table(rows, caption="Hyperparameter search spaces and selected values.",
-                 cols=("Model", "Search space", "Selected")):
-    """Hyperparameter rows hold long strings, so this one spans both columns and wraps."""
-    align = {3: r"@{}L{0.20\textwidth}L{0.46\textwidth}L{0.28\textwidth}@{}",
-             2: r"@{}L{0.30\textwidth}L{0.64\textwidth}@{}"}[len(cols)]
+                 cols=("Model", "Search space", "Selected"), star=True):
+    """Hyperparameter rows hold long strings, so this one wraps. It spans both columns by
+    default; pass star=False on a report that already has its fill of double-column floats,
+    since those can only be placed at the top of a page."""
+    if star:
+        align = {3: r"@{}L{0.20\textwidth}L{0.46\textwidth}L{0.28\textwidth}@{}",
+                 2: r"@{}L{0.30\textwidth}L{0.64\textwidth}@{}"}[len(cols)]
+    else:
+        align = {3: r"@{}L{0.20\columnwidth}L{0.42\columnwidth}L{0.30\columnwidth}@{}",
+                 2: r"@{}L{0.30\columnwidth}L{0.62\columnwidth}@{}"}[len(cols)]
     return latex_table({"cols": list(cols), "rows": rows, "better": []}, "params", caption,
-                       align=align, star=True, fontsize=r"\scriptsize")
+                       align=align, star=star, fontsize=r"\scriptsize")
 
 
-def figure(path, caption, label, star=False):
+def figure(path, caption, label, star=False, maxheight=None):
+    """maxheight caps the vertical space a float takes, e.g. "4.2cm", so a wide multi-panel
+    figure cannot push later floats past the two-page content limit."""
     env = "figure*" if star else "figure"
     width = r"\textwidth" if star else r"\columnwidth"
+    box = f"width={width}"
+    if maxheight:
+        box = f"width={width},height={maxheight},keepaspectratio"
     return "\n".join([rf"\begin{{{env}}}[t]", r"\centering",
-                      rf"\includegraphics[width={width}]{{{path}}}",
+                      rf"\includegraphics[{box}]{{{path}}}",
                       r"\caption{" + esc(caption) + "}", r"\label{fig:" + label + "}",
                       rf"\end{{{env}}}"])
 
