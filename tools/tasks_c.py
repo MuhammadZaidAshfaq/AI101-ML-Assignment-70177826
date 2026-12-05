@@ -130,7 +130,8 @@ src_te = [tok_en(e) for e, _ in test_pairs]
 # Word-level tokenisation with a capped vocabulary: with ~30-token sentences and a 16k cap the
 # OOV rate stays low, the embedding table stays small enough to train on one free GPU, and the
 # attention heat-map stays readable because each column is a real word.
-SRC_MAX, TGT_MAX, MIN_FREQ = 16000, 16000, 2
+# Vocabulary cap scales with hardware: the output softmax is the dominant cost on a CPU.
+SRC_MAX, TGT_MAX, MIN_FREQ = (16000, 16000, 2) if torch.cuda.is_available() else (8000, 8000, 3)
 src_vocab = Vocab(Counter(t for s in src_tr for t in s), SRC_MAX, MIN_FREQ)
 tgt_vocab = Vocab(Counter(t for s in tgt_tr for t in s), TGT_MAX, MIN_FREQ)
 oov_src = src_vocab.oov_rate(src_te)
@@ -169,7 +170,13 @@ X_va = [src_vocab.encode(s) for s in src_va]
 Y_va = [tgt_vocab.encode(s) for s in tgt_va]
 X_te = [src_vocab.encode(s) for s in src_te]
 
-EMB, HID, BS, LR, EPOCHS, PATIENCE, DROPOUT = 256, 512, 64, 1e-3, 20, 3, 0.3
+# GPU settings follow the brief's intent; the CPU fallback shrinks the network so training
+# finishes in hours rather than days. The hardware actually used is reported automatically.
+if torch.cuda.is_available():
+    EMB, HID, BS, LR, EPOCHS, PATIENCE, DROPOUT = 256, 512, 64, 1e-3, 20, 3, 0.3
+else:
+    EMB, HID, BS, LR, EPOCHS, PATIENCE, DROPOUT = 128, 256, 64, 2e-3, 12, 2, 0.2
+    torch.set_num_threads(max(1, __import__('os').cpu_count()))
 model = Seq2Seq(len(src_vocab), len(tgt_vocab), EMB, HID, DROPOUT).to(DEVICE)
 print(f"parameters: {sum(p.numel() for p in model.parameters()) / 1e6:.1f}M")
 hist = fit(model, (X_tr, Y_tr), (X_va, Y_va), DEVICE, epochs=EPOCHS, bs=BS, lr=LR,
