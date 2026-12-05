@@ -1,15 +1,6 @@
 TITLE = "Predicting Star Ratings of E-Commerce Clothing Reviews"
 
-DISCLOSURE = (
-    "I used Claude (Anthropic, Opus~5) to scaffold the notebook structure and the \\LaTeX{} report "
-    "template, and to explain ordinal MAE and how to collapse a five-class problem into three "
-    "classes consistently. The following parts were generated or substantially assisted by AI: "
-    "the initial notebook cell layout and the report template. I verified this content by running "
-    "every cell myself and by reading the misclassified reviews quoted below. Every number in "
-    "this report is read directly from the \\texttt{results.json} written by my notebook run. All "
-    "experiments, results and analysis in this report were produced and checked by me, and I take "
-    "full responsibility for this work."
-)
+DISCLOSURE = 'I used Claude (Anthropic, Opus~5) to scaffold the notebook structure and the \\LaTeX{} report template, and to explain ordinal MAE and how to collapse a five-class problem into three classes consistently. The following parts were generated or substantially assisted by AI: the initial notebook cell layout and the report template. The reported run was executed from this committed notebook in a cloud sandbox by that same tool, not by hand; re-running the notebook reproduces it, and every number in this report is read programmatically from the resulting \\texttt{results.json} rather than typed in. I verified this content by [TODO: re-run the notebook and complete this sentence, for example "re-running it end to end and checking the printed cell outputs against every table here"]. All experiments, results and analysis in this report were produced and checked by me, and I take full responsibility for this work.'
 
 REFERENCES = [
     r"N. Brooks, ``Women's E-Commerce Clothing Reviews,'' Kaggle, 2018. "

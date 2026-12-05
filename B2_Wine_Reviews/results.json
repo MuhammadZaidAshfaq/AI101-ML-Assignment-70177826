@@ -1,0 +1,36 @@
+{
+  "stats": [
+    [
+      "Samples (after cleaning)",
+      "119955 (10016 duplicate reviews removed)"
+    ],
+    [
+      "Features (numeric / categorical / text)",
+      "3 / 5 / 1"
+    ],
+    [
+      "Target range (points)",
+      "80 - 100"
+    ],
+    [
+      "Target mean +- sd",
+      "88.44 +- 3.09"
+    ],
+    [
+      "Price missing (%)",
+      "7.0"
+    ],
+    [
+      "Mean words per tasting note",
+      "40.4"
+    ],
+    [
+      "Train / validation / test",
+      "80 / 10 / 10 (filled in below)"
+    ]
+  ],
+  "figs": {
+    "eda": "figures/eda.png"
+  },
+  "stats_split": "95964 / 11995 / 11996"
+}

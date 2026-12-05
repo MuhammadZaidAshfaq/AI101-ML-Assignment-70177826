@@ -14,7 +14,7 @@ R = Results(reset=True)
 print("random seed:", SEED)'''
 
 
-def build(folder, name, title, sections, header=HEADER, citations=None):
+def build(folder, name, title, sections, header=HEADER, citations=None, setup=None):
     nb = nbf.v4.new_notebook()
     cells = [
         nbf.v4.new_markdown_cell(f"# {title}\n\nAI-101 Introduction to Artificial Intelligence | Zaid Ashfaq | 70177826\n\nRun this notebook from top to bottom. Every number in the report is read from the `results.json` this notebook writes."),
@@ -24,6 +24,12 @@ def build(folder, name, title, sections, header=HEADER, citations=None):
             "## Citations\n\nDataset, papers and libraries used in this notebook. The same list appears in the "
             "report's References section.\n\n" + "\n".join(f"{i + 1}. {c}" for i, c in enumerate(citations)) +
             "\n\nNo public notebook or repository was copied; any adapted snippet is cited at the point of use."))
+    if setup:
+        cells.append(nbf.v4.new_markdown_cell(
+            "## Environment setup\n\nRun this first on Google Colab or a Kaggle GPU notebook "
+            "(*Runtime -> Change runtime type -> T4 GPU*). Skip it if the packages are already "
+            "installed locally."))
+        cells.append(nbf.v4.new_code_cell(setup))
     cells.append(nbf.v4.new_code_cell(header))
     for heading, codes in sections:
         cells.append(nbf.v4.new_markdown_cell(f"## {heading}"))

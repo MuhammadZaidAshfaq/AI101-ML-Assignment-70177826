@@ -1,5 +1,45 @@
 from nbgen import build
 
+SETUP_C1 = r"""# Colab / Kaggle setup for C1 -- run this first on a GPU runtime
+!pip -q install "transformers>=4.40" datasets sacrebleu sentencepiece
+!apt-get -qq install fonts-noto-core > /dev/null   # Urdu glyphs for the examples figure
+import matplotlib.font_manager as fm; fm._load_fontmanager(try_read_cache=False)
+
+# This notebook imports common.py and seq2seq.py from the repository root, so run it from
+# inside the task folder:
+#   !git clone https://github.com/MuhammadZaidAshfaq/AI101-ML-Assignment-70177826.git
+#   %cd AI101-ML-Assignment-70177826/C1_EN_UR_Translation
+import torch
+print("GPU:", torch.cuda.get_device_name(0) if torch.cuda.is_available()
+      else "NONE - switch to Runtime > Change runtime type > T4 GPU")
+"""
+
+SETUP_C2 = r"""# Colab / Kaggle setup for C2 -- run this first on a GPU runtime
+!pip -q install "transformers>=4.40" datasets evaluate rouge-score accelerate
+
+#   !git clone https://github.com/MuhammadZaidAshfaq/AI101-ML-Assignment-70177826.git
+#   %cd AI101-ML-Assignment-70177826/C2_News_Summarisation
+import torch
+print("GPU:", torch.cuda.get_device_name(0) if torch.cuda.is_available()
+      else "NONE - switch to Runtime > Change runtime type > T4 GPU")
+"""
+
+SETUP_C3 = r"""# Colab / Kaggle setup for C3 -- run this first on a GPU runtime
+!pip -q install kaggle nltk
+
+# Flickr8k comes from Kaggle. On Colab, upload your kaggle.json first:
+#   from google.colab import files; files.upload()
+#   !mkdir -p ~/.kaggle && cp kaggle.json ~/.kaggle/ && chmod 600 ~/.kaggle/kaggle.json
+#   !kaggle datasets download -d adityajn105/flickr8k --unzip -p data/
+# On a Kaggle notebook use Add Input instead and set DATA = Path("/kaggle/input/flickr8k").
+#
+#   !git clone https://github.com/MuhammadZaidAshfaq/AI101-ML-Assignment-70177826.git
+#   %cd AI101-ML-Assignment-70177826/C3_Image_Captioning
+import torch
+print("GPU:", torch.cuda.get_device_name(0) if torch.cuda.is_available()
+      else "NONE - switch to Runtime > Change runtime type > T4 GPU")
+"""
+
 HEADER_C = '''import sys, warnings, time
 from pathlib import Path
 sys.path.insert(0, str(Path.cwd().parent))
@@ -310,7 +350,7 @@ R.set("examples", examples)''',
 print("results.json written")'''
     ]))
     build("C1_EN_UR_Translation", "C1_notebook.ipynb",
-          "C1 - English-to-Urdu Neural Machine Translation", S, header=HEADER_C, citations=[
+          "C1 - English-to-Urdu Neural Machine Translation", S, header=HEADER_C, setup=SETUP_C1, citations=[
         'B. Zhang, P. Williams, I. Titov and R. Sennrich, "Improving massively multilingual neural machine translation and zero-shot translation (OPUS-100)", ACL 2020. Dataset: https://huggingface.co/datasets/Helsinki-NLP/opus-100 (CC BY 4.0).',
         'J. Tiedemann and S. Thottingal, "OPUS-MT: Building open translation services for the world", EAMT 2020. Model: https://huggingface.co/Helsinki-NLP/opus-mt-en-ur',
         'D. Bahdanau, K. Cho and Y. Bengio, "Neural machine translation by jointly learning to align and translate", ICLR 2015.',
@@ -551,7 +591,7 @@ R.set("facts", dict(
 print("results.json written")'''
     ]))
     build("C2_News_Summarisation", "C2_notebook.ipynb",
-          "C2 - Abstractive Summarisation of BBC News Articles", S, header=HEADER_C, citations=[
+          "C2 - Abstractive Summarisation of BBC News Articles", S, header=HEADER_C, setup=SETUP_C2, citations=[
         'S. Narayan, S. B. Cohen and M. Lapata, "Don\'t give me the details, just the summary! Topic-aware convolutional neural networks for extreme summarization", EMNLP 2018. Dataset: https://huggingface.co/datasets/EdinburghNLP/xsum',
         'C. Raffel et al., "Exploring the limits of transfer learning with a unified text-to-text transformer (T5)", JMLR 21, pp. 1-67, 2020.',
         'C.-Y. Lin, "ROUGE: A package for automatic evaluation of summaries", Text Summarization Branches Out, 2004.',
@@ -894,7 +934,7 @@ R.set("facts", dict(
 print("results.json written")'''
     ]))
     build("C3_Image_Captioning", "C3_notebook.ipynb",
-          "C3 - Image Captioning with a CNN Encoder and an LSTM Decoder", S, header=HEADER_C, citations=[
+          "C3 - Image Captioning with a CNN Encoder and an LSTM Decoder", S, header=HEADER_C, setup=SETUP_C3, citations=[
         'M. Hodosh, P. Young and J. Hockenmaier, "Framing image description as a ranking task (Flickr8k)", JAIR 47, pp. 853-899, 2013. Dataset: https://www.kaggle.com/datasets/adityajn105/flickr8k',
         'M. Tanti, A. Gatt and K. P. Camilleri, "Where to put the image in an image caption generator", Natural Language Engineering 24(3), pp. 467-489, 2018 (merge architecture).',
         'K. He, X. Zhang, S. Ren and J. Sun, "Deep residual learning for image recognition", CVPR 2016 (ResNet-50 encoder).',
