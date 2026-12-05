@@ -1,0 +1,238 @@
+{
+  "stats": [
+    [
+      "Samples (after cleaning)",
+      569
+    ],
+    [
+      "Features (numeric / categorical / text)",
+      "30 / 0 / 0"
+    ],
+    [
+      "Target: classes",
+      "malignant (1) vs benign (0)"
+    ],
+    [
+      "Class distribution",
+      "212 malignant / 357 benign (37.3% positive)"
+    ],
+    [
+      "Missing values (%)",
+      "0.0"
+    ],
+    [
+      "Feature pairs with |r| > 0.9",
+      21
+    ],
+    [
+      "Train / validation / test",
+      "455 / 5-fold CV on train / 114"
+    ]
+  ],
+  "figs": {
+    "eda": "figures/eda.png",
+    "key": "figures/key.png"
+  },
+  "params": [
+    [
+      "Logistic Regression",
+      "C in [0.01, 0.1, 1, 10, 100]",
+      "C=1"
+    ],
+    [
+      "SVM (RBF)",
+      "C in [0.1, 1, 10, 100]; gamma in ['scale', 0.01, 0.001]",
+      "C=100; gamma=0.001"
+    ],
+    [
+      "Random Forest",
+      "n_estimators in [200, 500]; max_depth in [None, 5, 10]",
+      "max_depth=5; n_estimators=200"
+    ],
+    [
+      "MLP",
+      "hidden_layer_sizes in [(32,), (64, 32)]; alpha in [0.0001, 0.01]",
+      "alpha=0.0001; hidden_layer_sizes=(32,)"
+    ]
+  ],
+  "params_note": "StandardScaler sits inside every Pipeline, so it is fitted on the training folds only. Selection metric: 5-fold stratified CV ROC-AUC. random_state=42 everywhere.",
+  "results": {
+    "cols": [
+      "Model",
+      "Acc.",
+      "Prec.",
+      "Recall",
+      "F1",
+      "ROC-AUC",
+      "CV ROC-AUC"
+    ],
+    "rows": [
+      [
+        "Logistic Regression",
+        0.9649122807017544,
+        0.975,
+        0.9285714285714286,
+        0.9512195121951219,
+        0.996031746031746,
+        "0.996 +- 0.005"
+      ],
+      [
+        "SVM (RBF)",
+        0.9736842105263158,
+        1.0,
+        0.9285714285714286,
+        0.9629629629629629,
+        0.9957010582010581,
+        "0.996 +- 0.004"
+      ],
+      [
+        "Random Forest",
+        0.9649122807017544,
+        1.0,
+        0.9047619047619048,
+        0.95,
+        0.9947089947089947,
+        "0.989 +- 0.007"
+      ],
+      [
+        "MLP",
+        0.9736842105263158,
+        1.0,
+        0.9285714285714286,
+        0.9629629629629629,
+        0.9953703703703705,
+        "0.995 +- 0.006"
+      ]
+    ],
+    "better": [
+      null,
+      "max",
+      "max",
+      "max",
+      "max",
+      "max",
+      null
+    ]
+  },
+  "results_caption": "Test-set results (malignant = positive class). Best value in bold.",
+  "fig_captions": {
+    "eda": "Class distribution and the 30x30 feature correlation matrix; the dark blocks are the radius/perimeter/area families.",
+    "key": "ROC curves for all four models and the confusion matrix of the best model on the test set."
+  },
+  "extra_tables": [
+    {
+      "caption": "Threshold study for SVM (RBF) on the test set. Every threshold is chosen from out-of-fold training predictions, never from the test set.",
+      "cols": [
+        "Threshold",
+        "Recall",
+        "Precision",
+        "F1",
+        "FN",
+        "FP"
+      ],
+      "rows": [
+        [
+          "0.50 (default)",
+          0.9285714285714286,
+          1.0,
+          0.9629629629629629,
+          3,
+          0
+        ],
+        [
+          "0.520 (OOF recall >= 0.95)",
+          0.9285714285714286,
+          1.0,
+          0.9629629629629629,
+          3,
+          0
+        ],
+        [
+          "0.140 (OOF recall >= 0.99)",
+          0.9761904761904762,
+          0.9111111111111111,
+          0.9425287356321839,
+          1,
+          4
+        ]
+      ],
+      "better": []
+    }
+  ],
+  "ablation": {
+    "cols": [
+      "Feature set",
+      "Features",
+      "Recall",
+      "F1",
+      "ROC-AUC"
+    ],
+    "rows": [
+      [
+        "All features",
+        30,
+        0.9285714285714286,
+        0.9629629629629629,
+        0.9957010582010581
+      ],
+      [
+        "Pruned (|r| <= 0.9)",
+        21,
+        0.9523809523809523,
+        0.975609756097561,
+        0.9953703703703703
+      ]
+    ],
+    "better": []
+  },
+  "ablation_caption": "Dropping strongly correlated features, SVM (RBF) on the same test set.",
+  "facts": {
+    "best": "SVM (RBF)",
+    "cv_auc": 0.9959752321981423,
+    "cv_sd": 0.004309724049085829,
+    "thr95": 0.52,
+    "thr99": 0.14,
+    "rec_05": 0.9285714285714286,
+    "prec_05": 1.0,
+    "fn_05": 3,
+    "fp_05": 0,
+    "rec_95": 0.9285714285714286,
+    "prec_95": 1.0,
+    "fn_95": 3,
+    "fp_95": 0,
+    "rec_99": 0.9761904761904762,
+    "prec_99": 0.9111111111111111,
+    "fn_99": 1,
+    "fp_99": 4,
+    "top_features": [
+      "worst symmetry",
+      "worst texture",
+      "worst concavity",
+      "texture error",
+      "mean concave points"
+    ],
+    "top_values": [
+      0.00760582010582006,
+      0.0067956349206348965,
+      0.005869708994708933,
+      0.0035714285714285253,
+      0.0035052910052909337
+    ],
+    "n_keep": 21,
+    "n_all": 30,
+    "f1_full": 0.9629629629629629,
+    "f1_red": 0.975609756097561,
+    "auc_full": 0.9957010582010581,
+    "auc_red": 0.9953703703703703,
+    "acc_best": 0.9736842105263158,
+    "rec_best": 0.9285714285714286,
+    "auc_best": 0.9957010582010581,
+    "always_benign_acc": 0.631578947368421,
+    "n_test": 114,
+    "n_train": 455,
+    "n_strong_pairs": 21,
+    "baseline_f1": 0.9512195121951219,
+    "baseline_auc": 0.996031746031746,
+    "f1_best": 0.9629629629629629
+  }
+}
