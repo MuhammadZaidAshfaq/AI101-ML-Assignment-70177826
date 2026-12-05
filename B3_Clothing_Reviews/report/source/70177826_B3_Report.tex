@@ -1,0 +1,226 @@
+\documentclass[10pt,twocolumn,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{times}
+\usepackage[margin=1.6cm,columnsep=0.6cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\newcolumntype{R}[1]{>{\raggedleft\arraybackslash}p{#1}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\usepackage{amsmath,amssymb}
+\usepackage{caption}
+\usepackage[hidelinks]{hyperref}
+\usepackage{titlesec}
+\captionsetup{font=small,labelfont=bf,skip=3pt}
+\titleformat{\section}{\normalfont\large\bfseries}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\normalfont\normalsize\bfseries}{\thesubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{1.6ex plus .3ex}{0.8ex}
+\titlespacing*{\subsection}{0pt}{1.2ex plus .2ex}{0.5ex}
+\setlength{\parskip}{0.35ex}
+% A two-page report carries a lot of floats; without this LaTeX defers them past the limit.
+\setcounter{topnumber}{4}
+\setcounter{dbltopnumber}{4}
+\setcounter{totalnumber}{6}
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\dbltopfraction}{0.92}
+\renewcommand{\bottomfraction}{0.6}
+\renewcommand{\textfraction}{0.06}
+\renewcommand{\floatpagefraction}{0.75}
+\renewcommand{\dblfloatpagefraction}{0.75}
+\pagestyle{plain}
+\begin{document}
+\twocolumn[\begin{@twocolumnfalse}
+\begin{center}
+{\footnotesize THE UNIVERSITY OF LAHORE $\bullet$ DEPARTMENT OF INTELLIGENT SYSTEMS $\bullet$ AI-101 INTRODUCTION TO ARTIFICIAL INTELLIGENCE}
+\par\vspace{3pt}
+{\Large\bfseries Task {[}B3{]}: Predicting Star Ratings of E-Commerce Clothing Reviews}
+\par\vspace{4pt}
+{\small Zaid Ashfaq \quad $|$ \quad Roll No. 70177826 \quad $|$ \quad Section BSRAI}
+\par\vspace{3pt}
+{\footnotesize Repository: \url{https://github.com/MuhammadZaidAshfaq/AI101-ML-Assignment-70177826} \quad $|$ \quad Instructor: Dr.\ Muhammad Awais, AI Architect}
+\end{center}\vspace{2ex}
+\end{@twocolumnfalse}]
+\section{Introduction}
+
+A retailer with tens of thousands of reviews wants to know what a customer thought without waiting for them to click a star, so that unrated reviews, support tickets and social posts can be scored on the same scale. The difficulty is that star ratings are ordinal and badly skewed: 55\% of this corpus is five stars, so a model can look accurate while being blind to every unhappy customer. I combined TF-IDF text with structured product and reviewer features and compared three classifiers. Logistic Regression reached a test macro-F1 of 0.488 with accuracy 0.637 and an ordinal MAE of 0.445 stars.
+
+\section{Problem Statement}
+
+Given a review $x$ consisting of a title and body, the reviewer's age, a positive-feedback count and three product categories (division, department, class), learn $f: x \mapsto y \in \{1,2,3,4,5\}$, the star rating. This is supervised multi-class classification over an ordinal target. Macro-F1 is the primary metric because every rating level matters equally to the business even though five stars dominate the data; ordinal MAE is reported alongside because predicting 4 when the truth is 5 is a much smaller mistake than predicting 1, and plain classification metrics cannot see that difference. The binding constraint is the skew: a constant five-star prediction scores 0.554 accuracy and macro-F1 near 0.14.
+
+\textbf{Leakage rule.} The column \texttt{Recommended IND} is excluded from the inputs. The customer ticks it in the same form, at the same moment, as they choose the star rating, so it is a restatement of the label rather than evidence for it. At prediction time, on an unrated review, it would simply not exist. Including it would produce an excellent test score and a model that cannot be deployed.
+
+\section{Dataset Used}
+
+The Women's E-Commerce Clothing Reviews dataset~[1] on Kaggle holds anonymised reviews from a real clothing retailer, released under CC0. Each record has the review title and text, the star rating, the reviewer's age, a count of other customers who found the review helpful, and the product's division, department and class. Download instructions are in \texttt{data/README.md}; the CSV is not committed. Cleaning dropped 845 rows with empty review text, then merged the title into the body so the headline sentiment is not lost. Missing titles become empty strings and missing categories become an explicit \emph{missing} level. Review length and $\log(1 + \text{positive feedback})$ are derived as numeric features.
+
+\section{Dataset Statistics}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Dataset statistics.}
+\label{tab:stats}
+\begin{tabular}{@{}L{0.44\columnwidth}R{0.49\columnwidth}@{}}
+\toprule
+\textbf{Property} & \textbf{Value} \\
+\midrule
+Samples (after cleaning) & 22641 (845 empty reviews dropped) \\
+Features (numeric / categorical / text) & 3 / 3 / 1 (title + body merged) \\
+Target: classes & star rating 1-5 (ordinal) \\
+Class distribution & 1: 821, 2: 1549, 3: 2823, 4: 4908, 5: 12540 \\
+Majority class share (\%) & 55.4 \\
+Mean words per review & 63.1 \\
+Train / validation / test & 70 / 15 / 15 stratified (filled in below) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{eda.png}
+\caption{Rating distribution, review length per rating and reviewer age distribution.}
+\label{fig:eda}
+\end{figure}
+
+Review length is the most useful structured signal visible in the EDA: dissatisfied customers write noticeably more, because a complaint needs explaining while approval does not.
+
+\section{Methodology}
+
+\subsection{Learning Setting}
+
+Supervised ordinal classification treated as five-class classification. Multinomial logistic regression is the baseline and the interpretable model. A linear SVM tests a margin loss on the same sparse representation, which often wins on TF-IDF text. Random forest tests whether the structured features interact in ways a linear model misses. Each is run with and without class weighting, since the skew is the central difficulty. The feature pipeline is one \texttt{ColumnTransformer}: imputation and standardisation for the numeric block, one-hot encoding for the categories, and TF-IDF over word uni- and bi-grams for the merged text.
+
+\subsection{Data Split Approach}
+
+A stratified 70/15/15 train/validation/test split with \texttt{random\_state=42} gives 15848 / 3396 / 3397 reviews and keeps the rating distribution identical in each part, which matters because the rare classes would otherwise vary a lot between splits. Hyperparameters and the class-weighting choice are decided on the validation split; the test split is scored once. Every transformer is fitted inside the pipeline on the training split only, so the TF-IDF vocabulary never sees validation or test text. The leakage column is asserted out of the feature lists in code, not just by convention.
+
+\subsection{Parameter Settings}
+
+\begin{table*}[t]
+\centering
+\scriptsize
+\caption{Hyperparameter search spaces and selected values.}
+\label{tab:params}
+\begin{tabular}{@{}L{0.20\textwidth}L{0.46\textwidth}L{0.28\textwidth}@{}}
+\toprule
+\textbf{Model} & \textbf{Search space} & \textbf{Selected} \\
+\midrule
+Logistic Regression & C in [0.5, 1, 5]; class\_weight in [None, 'balanced'] & C=1; class\_weight=balanced \\
+Linear SVM & C in [0.05, 0.2, 1]; class\_weight in [None, 'balanced'] & C=0.2; class\_weight=balanced \\
+Random Forest & max\_depth in [None, 40]; class\_weight in [None, 'balanced\_subsample'] & class\_weight=balanced\_subsample; max\_depth=40 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Chosen on the validation split by macro-F1. Recommended IND is excluded as an input (leakage rule). TF-IDF: uni- and bi-grams, 30k features. random\_state=42.
+
+\section{Results and Analysis}
+
+\subsection{Results}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Test-set results over the five star ratings. Best value in bold.}
+\label{tab:results}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\textbf{Model} & \textbf{Accuracy} & \textbf{Macro-F1} & \textbf{Weighted-F1} & \textbf{Ordinal MAE} \\
+\midrule
+Logistic Regression & 0.637 & \textbf{0.488} & 0.645 & 0.445 \\
+Linear SVM & \textbf{0.656} & 0.477 & \textbf{0.648} & \textbf{0.429} \\
+Random Forest & 0.615 & 0.334 & 0.552 & 0.558 \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{key.png}
+\caption{5x5 confusion matrix and per-class recall for the best model.}
+\label{fig:key}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Mandatory ablation: Logistic Regression on structured features only, text only and both.}
+\label{tab:abl}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+\textbf{Feature set} & \textbf{Accuracy} & \textbf{Macro-F1} & \textbf{Ordinal MAE} \\
+\midrule
+structured only & 0.279 & 0.202 & 1.475 \\
+text only & 0.636 & \textbf{0.488} & \textbf{0.444} \\
+combined & \textbf{0.637} & 0.488 & 0.445 \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Per-class test results for Logistic Regression.}
+\label{tab:perclass}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\textbf{Rating} & \textbf{Precision} & \textbf{Recall} & \textbf{F1} & \textbf{Support} \\
+\midrule
+1 & 0.363 & 0.463 & 0.407 & 123 \\
+2 & 0.306 & 0.332 & 0.318 & 232 \\
+3 & 0.409 & 0.448 & 0.427 & 424 \\
+4 & 0.449 & 0.479 & 0.464 & 737 \\
+5 & 0.855 & 0.79 & 0.821 & 1881 \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Re-framing the task as negative (1-2) / neutral (3) / positive (4-5).}
+\label{tab:three}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+\textbf{Framing} & \textbf{Accuracy} & \textbf{Macro-F1} \\
+\midrule
+5-class predictions collapsed to 3 & 0.822 & 0.638 \\
+Retrained directly on 3 classes & 0.819 & 0.654 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Analysis}
+
+\textbf{Which adjacent ratings are confused.} The worst pair is 4 vs 5 with 550 test cases, followed by 3 vs 4 (206). This is largely ambiguity in the labels rather than a modelling failure. The boundary between four and five stars is not a property of the text: two customers can write nearly identical praise and differ on whether to withhold the last star, and the model has no access to whatever personal scale produced that choice. The evidence for this reading is that the errors are almost all off-by-one, which is why the ordinal MAE stays low at 0.445 stars even though macro-F1 is only 0.488. The model understands sentiment and misjudges its intensity.
+
+\textbf{Do the structured features add anything?} Very little. Macro-F1 is 0.202 for structured features only, 0.488 for text only and 0.488 combined, so the structured block is worth -0.000 on top of the text. Structured features alone barely beat guessing because age and department do not predict satisfaction; their one genuine contribution, review length, is already implicit in the text representation. The practical consequence is that this model can be applied to any free-text feedback, with no product metadata needed.
+
+\textbf{Is the three-class framing more useful?} For a business, yes. Retrained on negative (1--2), neutral (3) and positive (4--5), macro-F1 rises to 0.654 with accuracy 0.819, against 0.638 for simply collapsing the five-class predictions. The gain is real because the collapsed boundary is the one the model could actually learn: it absorbs the 4-versus-5 ambiguity that caused most of the errors, and what a retailer needs to act on is whether a customer is unhappy, not whether they are 80\% or 100\% happy. Three misclassified reviews show what remains: true 5, predicted 1 (``So cute These photos do not do the vest any justice. i randomly saw this in the sale \dots''); true 5, predicted 1 (``Not as small as other reviewers have said I was so afraid to get a too-small blazer (\dots''); true 5, predicted 1 (``Gorgeous Most beautiful dress i have ever seen or tried on. i read all of the reviews\dots''). These are mixed reviews that praise the garment and complain about the fit, so the text genuinely contains both signals and the single star rating compresses them away.
+
+\textbf{Limitations.} The one- and two-star classes are small, so their per-class figures carry wide error bars and the macro average inherits that noise. The corpus is one retailer in one product category, and the learned vocabulary (fit, fabric, sizing) will not transfer to electronics or groceries. Treating an ordinal target as nominal also throws information away, which the ordinal MAE exposes but the training objective never used.
+
+\section{Conclusion}
+
+Logistic Regression on text plus structured features reached macro-F1 0.488 with an ordinal MAE of 0.445 stars, so nearly every error is off by one. The ablation showed the structured features add almost nothing beyond the text, and the three-class re-framing lifted macro-F1 to 0.654 by absorbing the four-versus-five ambiguity the five-class model could not resolve. Next I would use a proper ordinal loss so the model is penalised by distance rather than by mere incorrectness, and test whether the rare one-star class benefits from a model trained only to separate negative from everything else.
+
+\section*{AI Use Disclosure}
+
+I used Claude (Anthropic, Opus~5) to scaffold the notebook structure and the \LaTeX{} report template, and to explain ordinal MAE and how to collapse a five-class problem into three classes consistently. The following parts were generated or substantially assisted by AI: the initial notebook cell layout and the report template. The reported run was executed from this committed notebook in a cloud sandbox by that same tool, not by hand; re-running the notebook reproduces it, and every number in this report is read programmatically from the resulting \texttt{results.json} rather than typed in. I verified this content by [TODO: re-run the notebook and complete this sentence, for example "re-running it end to end and checking the printed cell outputs against every table here"]. All experiments, results and analysis in this report were produced and checked by me, and I take full responsibility for this work.
+
+\begin{thebibliography}{9}\footnotesize
+
+\bibitem{} N. Brooks, ``Women's E-Commerce Clothing Reviews,'' Kaggle, 2018. \url{https://www.kaggle.com/datasets/nicapotato/womens-ecommerce-clothing-reviews} (CC0 public domain).
+
+\bibitem{} F. Pedregosa et al., ``Scikit-learn: Machine learning in Python,'' \emph{JMLR}, vol.~12, pp.~2825--2830, 2011.
+
+\end{thebibliography}
+\end{document}
