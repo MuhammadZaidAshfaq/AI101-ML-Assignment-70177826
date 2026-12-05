@@ -32,5 +32,28 @@
   "figs": {
     "eda": "figures/eda.png"
   },
-  "stats_split": "95964 / 11995 / 11996"
+  "stats_split": "95964 / 11995 / 11996",
+  "params": [
+    [
+      "Mean baseline",
+      "no hyperparameters",
+      "-"
+    ],
+    [
+      "Ridge",
+      "alpha in [0.5, 1, 5, 20]",
+      "alpha=1"
+    ],
+    [
+      "Linear SVR",
+      "C in [0.1, 0.5, 1]",
+      "C=0.5"
+    ],
+    [
+      "Hist Gradient Boosting",
+      "max_iter in [300, 600]; learning_rate in [0.05, 0.1]",
+      "learning_rate=0.1; max_iter=600"
+    ]
+  ],
+  "params_note": "Selected on the validation split by MAE. TF-IDF: word uni- and bi-grams, 50k features, min_df=3. Gradient boosting sees the sparse matrix through a 200-component truncated SVD. random_state=42."
 }
