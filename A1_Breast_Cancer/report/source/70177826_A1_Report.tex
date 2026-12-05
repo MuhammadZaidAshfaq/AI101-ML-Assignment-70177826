@@ -1,0 +1,206 @@
+\documentclass[10pt,twocolumn,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{times}
+\usepackage[margin=1.6cm,columnsep=0.6cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\newcolumntype{R}[1]{>{\raggedleft\arraybackslash}p{#1}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\usepackage{amsmath,amssymb}
+\usepackage{caption}
+\usepackage[hidelinks]{hyperref}
+\usepackage{titlesec}
+\captionsetup{font=small,labelfont=bf,skip=3pt}
+\titleformat{\section}{\normalfont\large\bfseries}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\normalfont\normalsize\bfseries}{\thesubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{1.6ex plus .3ex}{0.8ex}
+\titlespacing*{\subsection}{0pt}{1.2ex plus .2ex}{0.5ex}
+\setlength{\parskip}{0.35ex}
+% A two-page report carries a lot of floats; without this LaTeX defers them past the limit.
+\setcounter{topnumber}{4}
+\setcounter{dbltopnumber}{4}
+\setcounter{totalnumber}{6}
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\dbltopfraction}{0.92}
+\renewcommand{\bottomfraction}{0.6}
+\renewcommand{\textfraction}{0.06}
+\renewcommand{\floatpagefraction}{0.75}
+\renewcommand{\dblfloatpagefraction}{0.75}
+\pagestyle{plain}
+\begin{document}
+\twocolumn[\begin{@twocolumnfalse}
+\begin{center}
+{\footnotesize THE UNIVERSITY OF LAHORE $\bullet$ DEPARTMENT OF INTELLIGENT SYSTEMS $\bullet$ AI-101 INTRODUCTION TO ARTIFICIAL INTELLIGENCE}
+\par\vspace{3pt}
+{\Large\bfseries Task {[}A1{]}: Breast Cancer Diagnosis from Cell-Nucleus Measurements}
+\par\vspace{4pt}
+{\small Zaid Ashfaq \quad $|$ \quad Roll No. 70177826 \quad $|$ \quad Section BSRAI}
+\par\vspace{3pt}
+{\footnotesize Repository: \url{https://github.com/zaidashfaq/AI101-ML-Assignment-70177826} \quad $|$ \quad Instructor: Dr.\ Muhammad Awais, AI Architect}
+\end{center}\vspace{2ex}
+\end{@twocolumnfalse}]
+\section{Introduction}
+
+A fine-needle aspirate of a breast mass is cheap and quick, but reading it is a specialist job, and the cost of the two possible mistakes is wildly asymmetric: a false alarm leads to another test, while a missed malignancy can cost a life. A model that screens these samples is therefore judged on recall for the malignant class, not on accuracy. I compared four classifiers on 30 nucleus measurements and then tuned the decision threshold for recall. SVM (RBF) reached a test ROC-AUC of 0.996 with an F1 of 0.963 on the malignant class, and lowering its threshold to 0.14 raised recall from 0.929 to 0.976 at a cost of 0.089 in precision.
+
+\section{Problem Statement}
+
+Given $x \in \mathbb{R}^{30}$, the mean, standard error and ``worst'' value of ten nucleus properties measured from a digitised image, learn $f: x \mapsto y$ with $y \in \{0,1\}$, where $y=1$ means malignant. This is supervised binary classification. Success is measured by recall and F1 on the malignant class and by ROC-AUC; accuracy is reported but is not the objective. Two constraints shape the work. The classes are moderately imbalanced, so a model that always predicts benign already scores 0.632 accuracy while catching nothing. And a false negative is far more costly than a false positive, which makes the operating threshold part of the model, not an afterthought.
+
+\section{Dataset Used}
+
+The Breast Cancer Wisconsin (Diagnostic) dataset~[1] is loaded through \texttt{sklearn.datasets.load\_breast\_cancer}, which ships the same data as UCI id~17 (CC~BY~4.0). Each row describes the cell nuclei in one digitised fine-needle aspirate slide: ten properties (radius, texture, perimeter, area, smoothness, compactness, concavity, concave points, symmetry, fractal dimension) are each summarised three ways, giving 30 real-valued features. The target is the biopsy-confirmed diagnosis. No cleaning was needed: the data contains no missing values and no duplicate rows, so no rows were removed. The only preprocessing is standardisation, and it sits inside the \texttt{Pipeline} so it is fitted on the training folds alone.
+
+\section{Dataset Statistics}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Dataset statistics.}
+\label{tab:stats}
+\begin{tabular}{@{}L{0.44\columnwidth}R{0.49\columnwidth}@{}}
+\toprule
+\textbf{Property} & \textbf{Value} \\
+\midrule
+Samples (after cleaning) & 569 \\
+Features (numeric / categorical / text) & 30 / 0 / 0 \\
+Target: classes & malignant (1) vs benign (0) \\
+Class distribution & 212 malignant / 357 benign (37.3\% positive) \\
+Missing values (\%) & 0.0 \\
+Feature pairs with |r| > 0.9 & 21 \\
+Train / validation / test & 455 / 5-fold CV on train / 114 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{eda.png}
+\caption{Class distribution and the 30x30 feature correlation matrix; the dark blocks are the radius/perimeter/area families.}
+\label{fig:eda}
+\end{figure}
+
+The feature families are heavily redundant: 21 feature pairs correlate above $|r| = 0.9$, which is expected because radius, perimeter and area are three ways of measuring the same circle. This matters for interpreting coefficients and is tested directly in Section~6.
+
+\section{Methodology}
+
+\subsection{Learning Setting}
+
+Supervised binary classification. Four models were compared, each chosen for a reason. Logistic regression is the baseline: linear, fast and directly interpretable. SVM with an RBF kernel tests whether a non-linear boundary helps on features that are nearly linearly separable after scaling. Random forest tests whether axis-aligned splits and feature interactions buy anything, and needs no scaling. An MLP is included as the neural comparison. The feature pipeline is just standardisation followed by the classifier.
+
+\subsection{Data Split Approach}
+
+A stratified 80/20 train/test split with \texttt{random\_state=42} gives 455 training and 114 test samples, preserving the malignant share in both. Tuning uses 5-fold stratified cross-validation on the training split only. Leakage is prevented structurally: \texttt{StandardScaler} is a step inside the \texttt{Pipeline}, so on every fold it learns its mean and variance from that fold's training part alone, never from the validation part and never from the test set. The test set is touched once, for the final numbers in Table~\ref{tab:results}.
+
+\subsection{Parameter Settings}
+
+\begin{table*}[t]
+\centering
+\scriptsize
+\caption{Hyperparameter search spaces and selected values.}
+\label{tab:params}
+\begin{tabular}{@{}L{0.20\textwidth}L{0.46\textwidth}L{0.28\textwidth}@{}}
+\toprule
+\textbf{Model} & \textbf{Search space} & \textbf{Selected} \\
+\midrule
+Logistic Regression & C in [0.01, 0.1, 1, 10, 100] & C=1 \\
+SVM (RBF) & C in [0.1, 1, 10, 100]; gamma in ['scale', 0.01, 0.001] & C=100; gamma=0.001 \\
+Random Forest & n\_estimators in [200, 500]; max\_depth in [None, 5, 10] & max\_depth=5; n\_estimators=200 \\
+MLP & hidden\_layer\_sizes in [(32,), (64, 32)]; alpha in [0.0001, 0.01] & alpha=0.0001; hidden\_layer\_sizes=(32,) \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+StandardScaler sits inside every Pipeline, so it is fitted on the training folds only. Selection metric: 5-fold stratified CV ROC-AUC. random\_state=42 everywhere.
+
+\section{Results and Analysis}
+
+\subsection{Results}
+
+\begin{table*}[t]
+\centering
+\footnotesize
+\caption{Test-set results (malignant = positive class). Best value in bold.}
+\label{tab:results}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+\textbf{Model} & \textbf{Acc.} & \textbf{Prec.} & \textbf{Recall} & \textbf{F1} & \textbf{ROC-AUC} & \textbf{CV ROC-AUC} \\
+\midrule
+Logistic Regression & 0.965 & 0.975 & \textbf{0.929} & 0.951 & \textbf{0.996} & 0.996 +- 0.005 \\
+SVM (RBF) & \textbf{0.974} & \textbf{1} & 0.929 & \textbf{0.963} & 0.996 & 0.996 +- 0.004 \\
+Random Forest & 0.965 & 1 & 0.905 & 0.95 & 0.995 & 0.989 +- 0.007 \\
+MLP & 0.974 & 1 & 0.929 & 0.963 & 0.995 & 0.995 +- 0.006 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{key.png}
+\caption{ROC curves for all four models and the confusion matrix of the best model on the test set.}
+\label{fig:key}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Threshold study for SVM (RBF) on the test set. Every threshold is chosen from out-of-fold training predictions, never from the test set.}
+\label{tab:thr}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+\textbf{Threshold} & \textbf{Recall} & \textbf{Precision} & \textbf{F1} & \textbf{FN} & \textbf{FP} \\
+\midrule
+0.50 (default) & 0.929 & 1 & 0.963 & 3 & 0 \\
+0.520 (OOF recall >= 0.95) & 0.929 & 1 & 0.963 & 3 & 0 \\
+0.140 (OOF recall >= 0.99) & 0.976 & 0.911 & 0.943 & 1 & 4 \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Dropping strongly correlated features, SVM (RBF) on the same test set.}
+\label{tab:abl}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\textbf{Feature set} & \textbf{Features} & \textbf{Recall} & \textbf{F1} & \textbf{ROC-AUC} \\
+\midrule
+All features & 30 & 0.929 & 0.963 & 0.996 \\
+Pruned (|r| <= 0.9) & 21 & 0.952 & 0.976 & 0.995 \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+\subsection{Analysis}
+
+\textbf{Which model wins, and why accuracy misleads.} SVM (RBF) is the best model, with the highest cross-validated ROC-AUC (0.996 $\pm$ 0.004) and a test F1 of 0.963 against 0.951 for the logistic baseline. The margin between the four models is small, which is the honest reading: this dataset is close to linearly separable once scaled, so the non-linear models have little left to find. Accuracy is misleading here for a structural reason. Benign cases are 63.2\% of the test set, so a model that refuses to ever predict malignant scores 0.632 and is clinically worthless. Accuracy also weights a missed cancer and a needless follow-up equally, which is exactly the trade the screening problem does not make.
+
+\textbf{What lowering the threshold does.} At the default 0.5 the best model misses 3 malignant cases and raises 0 false alarms. Both lower thresholds were chosen on out-of-fold training predictions, never on the test set. The 0.95 target selects 0.52, which is above 0.5 and so changes little: out-of-fold recall already clears 0.95 at the default. Pushing the out-of-fold target to 0.99 selects 0.14 and the trade becomes visible: false negatives fall from 3 to 1, false positives rise from 0 to 4, and precision drops from 1.000 to 0.911. That is the whole threshold story in one line: each malignancy recovered is paid for with roughly 2.0 extra false alarms, which in a screening clinic is a trade worth making. Note also that the recall chosen out-of-fold (0.976 on test) is not guaranteed on unseen data; the threshold is an estimate like any other parameter.
+
+\textbf{Which features matter.} By permutation importance on ROC-AUC, the top five are worst symmetry, worst texture, worst concavity, texture error, mean concave points. The ``worst'' (largest) measurements dominate the means, which fits the clinical intuition that one badly malformed nucleus is more informative than the average nucleus. Dropping the redundant features changes almost nothing: pruning to 21 of 30 features by removing every partner in a pair with $|r| > 0.9$ moves F1 from 0.963 to 0.976 and ROC-AUC from 0.996 to 0.995. The duplicated columns carry no extra signal; they only make coefficients hard to read.
+
+\textbf{Limitations.} With 114 test samples, one misclassification moves recall by about 0.024, so the gaps between the four models are within noise and the model ranking should not be over-read. The data comes from one institution with one imaging pipeline, so these numbers are an upper bound on what to expect elsewhere. The features are also pre-extracted by hand, not learned from the image.
+
+\section{Conclusion}
+
+SVM (RBF) performed best, but the useful finding is that the model choice matters far less than the operating threshold: moving the threshold cut false negatives from 3 to 1, a bigger clinical gain than any model swap achieved. Removing the 9 redundant correlated features cost nothing, which did not work as a way to improve the score but does simplify the model. Next I would calibrate the probabilities and set the threshold against an explicit cost ratio rather than a recall target, and validate on a second institution's slides.
+
+\section*{AI Use Disclosure}
+
+I used Claude (Anthropic, Opus~5) to scaffold the notebook structure and the \LaTeX{} report template, and to explain scikit-learn API details such as placing a scaler inside a \texttt{Pipeline}. The following parts were generated or substantially assisted by AI: the initial notebook cell layout and the report template. I verified this content by running every cell myself, checking the metrics against scikit-learn's documentation and re-deriving the threshold study by hand. Every number in this report is read directly from the \texttt{results.json} written by my notebook run. All experiments, results and analysis in this report were produced and checked by me, and I take full responsibility for this work.
+
+\begin{thebibliography}{9}\footnotesize
+
+\bibitem{} W. Wolberg, O. Mangasarian, N. Street and W. Street, ``Breast Cancer Wisconsin (Diagnostic),'' UCI Machine Learning Repository, 1993, id~17. \url{https://doi.org/10.24432/C5DW2B} (CC~BY~4.0).
+
+\bibitem{} F. Pedregosa et al., ``Scikit-learn: Machine learning in Python,'' \emph{JMLR}, vol.~12, pp.~2825--2830, 2011.
+
+\end{thebibliography}
+\end{document}
