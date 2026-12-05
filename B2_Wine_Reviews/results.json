@@ -30,7 +30,8 @@
     ]
   ],
   "figs": {
-    "eda": "figures/eda.png"
+    "eda": "figures/eda.png",
+    "key": "figures/key.png"
   },
   "stats_split": "95964 / 11995 / 11996",
   "params": [
@@ -96,5 +97,149 @@
       "max"
     ]
   },
-  "results_caption": "Test-set results in points, combined features. Best value in bold."
+  "results_caption": "Test-set results in points, combined features. Best value in bold.",
+  "ablation": {
+    "cols": [
+      "Feature set",
+      "MAE",
+      "RMSE",
+      "R2"
+    ],
+    "rows": [
+      [
+        "metadata only",
+        1.6501050656848801,
+        2.0892765043670902,
+        0.5445790866906011
+      ],
+      [
+        "text only",
+        1.3431133461090083,
+        1.7128172896998943,
+        0.6939141833982392
+      ],
+      [
+        "combined",
+        1.1520351959958839,
+        1.476067557702247,
+        0.7726821187984668
+      ]
+    ],
+    "better": [
+      null,
+      "min",
+      "min",
+      "max"
+    ]
+  },
+  "ablation_caption": "Mandatory ablation: Linear SVR on metadata only, tasting note only and both.",
+  "extra_tables": [
+    {
+      "caption": "Test MAE and mean signed error by points band; the sign shows regression to the mean.",
+      "cols": [
+        "Points band",
+        "n",
+        "MAE",
+        "Mean error"
+      ],
+      "rows": [
+        [
+          "80-84",
+          1193,
+          1.4691427295852053,
+          1.2229916687343958
+        ],
+        [
+          "85-89",
+          6242,
+          1.0058223368118988,
+          0.2827927953324934
+        ],
+        [
+          "90-94",
+          4325,
+          1.2290785463564373,
+          -0.7205288141857847
+        ],
+        [
+          "95-100",
+          236,
+          2.004318624576301,
+          -1.7130494611736902
+        ]
+      ],
+      "better": []
+    }
+  ],
+  "fig_captions": {
+    "eda": "Score distribution, log price distribution and tasting-note length by points band.",
+    "key": "Residual plot for the best model and test MAE by points band."
+  },
+  "facts": {
+    "best": "Linear SVR",
+    "mae": 1.1520351959958839,
+    "rmse": 1.476067557702247,
+    "r2": 0.7726821187984668,
+    "baseline_mae": 2.537792622689216,
+    "baseline_rmse": 3.0959233564176674,
+    "mae_meta": 1.6501050656848801,
+    "mae_text": 1.3431133461090083,
+    "mae_combined": 1.1520351959958839,
+    "r2_meta": 0.5445790866906011,
+    "r2_text": 0.6939141833982392,
+    "r2_combined": 0.7726821187984668,
+    "text_gain": 0.49806986968899625,
+    "up": [
+      "beautiful",
+      "gorgeous",
+      "superb",
+      "delicious",
+      "complex",
+      "impressive",
+      "beautifully",
+      "94",
+      "years",
+      "stunning"
+    ],
+    "down": [
+      "lacks",
+      "odd",
+      "strange",
+      "sour",
+      "thin",
+      "vegetal",
+      "bitter",
+      "weird",
+      "disappointing",
+      "simple"
+    ],
+    "band": {
+      "80-84": [
+        1.4691427295852053,
+        1193,
+        1.2229916687343958
+      ],
+      "85-89": [
+        1.0058223368118988,
+        6242,
+        0.2827927953324934
+      ],
+      "90-94": [
+        1.2290785463564373,
+        4325,
+        -0.7205288141857847
+      ],
+      "95-100": [
+        2.004318624576301,
+        236,
+        -1.7130494611736902
+      ]
+    },
+    "leak_mae": 1.1072973765344065,
+    "dup_in_test": 1808,
+    "n_dup": 10016,
+    "n_test": 11996,
+    "n_train": 95964,
+    "corr_price": 0.6177308755761305
+  }
 }
