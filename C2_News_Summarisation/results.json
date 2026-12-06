@@ -1,197 +1,197 @@
 {
+ "hardware": "Tesla T4",
+ "stats": [
+  [
+   "Articles (train / validation / test)",
+   "20000 / 1000 / 1000"
+  ],
+  [
+   "Article words: mean / median / p95",
+   "380 / 302 / 935"
+  ],
+  [
+   "Summary words: mean / median / p95",
+   "21.8 / 22 / 30"
+  ],
+  [
+   "Median compression ratio",
+   "13.9x"
+  ],
+  [
+   "Novel bigrams in the summary (%)",
+   "83.1"
+  ],
+  [
+   "Source",
+   "XSum (BBC), sampled from the official splits with seed 42"
+  ]
+ ],
+ "figs": {
+  "eda": "figures/eda.png",
+  "loss": "figures/loss.png",
+  "key": "figures/key.png"
+ },
+ "params": [
+  [
+   "Lead-1 baseline",
+   "none",
+   "first sentence of the article"
+  ],
+  [
+   "Model 1: GRU + attention",
+   "embedding 256; hidden 512; Adam lr 0.001; batch 16; input 400 / output 40 tokens; vocab 30000",
+   "4 epochs (early stopping, patience 2); beam 4, no_repeat_ngram 3"
+  ],
+  [
+   "Model 2: t5-small fine-tuned",
+   "lr 3e-4; batch 8; 3 epochs; input 512 / output 64 tokens",
+   "beam 4, no_repeat_ngram_size 3; 25 min on Tesla T4"
+  ]
+ ],
+ "params_note": "Both trained models ran on Tesla T4. Model 1 took 41.3 min, t5-small 24.5 min. random_state=42.",
+ "results": {
+  "cols": [
+   "System",
+   "ROUGE-1",
+   "ROUGE-2",
+   "ROUGE-L",
+   "Avg. words"
+  ],
+  "rows": [
+   [
+    "Lead-1 baseline",
+    15.868857152075991,
+    1.4690855188985077,
+    11.854133395626059,
+    21.104
+   ],
+   [
+    "Model 1: GRU + attention",
+    20.637661820440783,
+    4.988277003494236,
+    17.007476211217426,
+    16.67
+   ],
+   [
+    "Model 2: t5-small (fine-tuned)",
+    29.96743693339252,
+    9.355887483517527,
+    23.32320172344035,
+    18.04
+   ]
+  ],
+  "better": [
+   null,
+   "max",
+   "max",
+   "max",
+   null
+  ]
+ },
+ "results_caption": "ROUGE F1 (x100) on the same 1000 XSum test articles. Best value in bold.",
+ "fig_captions": {
+  "eda": "Article length, summary length and the compression ratio of the XSum sample.",
+  "key": "ROUGE comparison of the three systems and the output-length distribution of the fine-tuned t5-small.",
+  "loss": "Training and validation loss for Model 1."
+ },
+ "examples_table": {
+  "caption": "Five test articles with the reference summary and both models' output (truncated to fit).",
+  "cols": [
+   "Reference",
+   "Model 1 (GRU + attention)",
+   "Model 2 (t5-small)"
+  ],
+  "rows": [
+   [
+    "A woman who was seriously hurt in a fatal hen party motorway c",
+    "a woman has died in hospital after she was hit by a train",
+    "A woman who was killed in a bus crash in Liverpool has said sh"
+   ],
+   [
+    "A Tudor manor house has reopened following a £2.2m makeover.",
+    "hundreds of thousands of people have attended the funeral of a",
+    "A new manor in Dunham Massey has been transformed into a \"jewe"
+   ],
+   [
+    "Walt Disney World has unveiled a lighthouse memorial for a you",
+    "the family of a man who died in a crash in county antrim has b",
+    "Walt Disney World has installed a lighthouse to help spread aw"
+   ],
+   [
+    "The agriculture minister is to return to China next month as a",
+    "the republic of ireland s northern ireland property loans port",
+    "Northern Ireland's food minister has attended the second day o"
+   ],
+   [
+    "Blackpool have signed Bournemouth goalkeeper Ryan Allsop and m",
+    "league one side gillingham have signed benfica midfielder joao",
+    "Blackpool have signed midfielder David Allsop on a season-long"
+   ]
+  ],
+  "better": []
+ },
+ "facts": {
+  "lead_r1": 15.868857152075991,
+  "lead_r2": 1.4690855188985077,
+  "lead_rl": 11.854133395626059,
+  "m1_r1": 20.637661820440783,
+  "m1_r2": 4.988277003494236,
+  "m1_rl": 17.007476211217426,
+  "m2_r1": 29.96743693339252,
+  "m2_r2": 9.355887483517527,
+  "m2_rl": 23.32320172344035,
+  "gen_len": {
+   "Lead-1 baseline": 21.104,
+   "Model 1: GRU + attention": 16.67,
+   "Model 2: t5-small (fine-tuned)": 18.04
+  },
+  "novel_bigrams": 83.09622618613267,
+  "median_compression": 13.928571428571429,
+  "hallucinations": 15,
+  "auto_flag": 18,
+  "trunc_share": 0.329,
+  "lost_share": 0.11229207688620178,
+  "rep_m1": 0.0,
+  "rep_m2": 0.0,
+  "src_len": 400,
+  "n_train": 20000,
+  "n_test": 1000,
+  "vocab": 30000,
+  "minutes_m1": 41.34789175987244,
+  "minutes_m2": 24.515558993816377,
+  "epochs_m1": 4,
   "hardware": "Tesla T4",
-  "stats": [
-    [
-      "Articles (train / validation / test)",
-      "20000 / 1000 / 1000"
-    ],
-    [
-      "Article words: mean / median / p95",
-      "380 / 302 / 935"
-    ],
-    [
-      "Summary words: mean / median / p95",
-      "21.8 / 22 / 30"
-    ],
-    [
-      "Median compression ratio",
-      "13.9x"
-    ],
-    [
-      "Novel bigrams in the summary (%)",
-      "83.1"
-    ],
-    [
-      "Source",
-      "XSum (BBC), sampled from the official splits with seed 42"
-    ]
-  ],
-  "figs": {
-    "eda": "figures/eda.png",
-    "loss": "figures/loss.png",
-    "key": "figures/key.png"
-  },
-  "params": [
-    [
-      "Lead-1 baseline",
-      "none",
-      "first sentence of the article"
-    ],
-    [
-      "Model 1: GRU + attention",
-      "embedding 256; hidden 512; Adam lr 0.001; batch 16; input 400 / output 40 tokens; vocab 30000",
-      "4 epochs (early stopping, patience 2); beam 4, no_repeat_ngram 3"
-    ],
-    [
-      "Model 2: t5-small fine-tuned",
-      "lr 3e-4; batch 8; 3 epochs; input 512 / output 64 tokens",
-      "beam 4, no_repeat_ngram_size 3; 21 min on Tesla T4"
-    ]
-  ],
-  "params_note": "Both trained models ran on Tesla T4. Model 1 took 46.7 min, t5-small 21.3 min. random_state=42.",
-  "results": {
-    "cols": [
-      "System",
-      "ROUGE-1",
-      "ROUGE-2",
-      "ROUGE-L",
-      "Avg. words"
-    ],
-    "rows": [
-      [
-        "Lead-1 baseline",
-        15.868857152075991,
-        1.4690855188985077,
-        11.854133395626059,
-        21.104
-      ],
-      [
-        "Model 1: GRU + attention",
-        20.637661820440783,
-        4.988277003494236,
-        17.007476211217426,
-        16.67
-      ],
-      [
-        "Model 2: t5-small (fine-tuned)",
-        30.10833613631091,
-        9.902142941401035,
-        23.836967576042465,
-        18.168
-      ]
-    ],
-    "better": [
-      null,
-      "max",
-      "max",
-      "max",
-      null
-    ]
-  },
-  "results_caption": "ROUGE F1 (x100) on the same 1000 XSum test articles. Best value in bold.",
-  "fig_captions": {
-    "eda": "Article length, summary length and the compression ratio of the XSum sample.",
-    "key": "ROUGE comparison of the three systems and the output-length distribution of the fine-tuned t5-small.",
-    "loss": "Training and validation loss for Model 1."
-  },
-  "examples_table": {
-    "caption": "Five test articles with the reference summary and both models' output (truncated to fit).",
-    "cols": [
-      "Reference",
-      "Model 1 (GRU + attention)",
-      "Model 2 (t5-small)"
-    ],
-    "rows": [
-      [
-        "A woman who was seriously hurt in a fatal hen party motorway c",
-        "a woman has died in hospital after she was hit by a train",
-        "A woman who died after a minibus was hit by a lorry in Liverpo"
-      ],
-      [
-        "A Tudor manor house has reopened following a \u00a32.2m makeover.",
-        "hundreds of thousands of people have attended the funeral of a",
-        "A new manor in Dunham Massey has been transformed into a \"jewe"
-      ],
-      [
-        "Walt Disney World has unveiled a lighthouse memorial for a you",
-        "the family of a man who died in a crash in county antrim has b",
-        "A lighthouse sculpture has been installed to help spread aware"
-      ],
-      [
-        "The agriculture minister is to return to China next month as a",
-        "the republic of ireland s northern ireland property loans port",
-        "Northern Ireland's food minister has been invited to attend th"
-      ],
-      [
-        "Blackpool have signed Bournemouth goalkeeper Ryan Allsop and m",
-        "league one side gillingham have signed benfica midfielder joao",
-        "Blackpool have signed Blackpool midfielder Allsop on a season-"
-      ]
-    ],
-    "better": []
-  },
-  "facts": {
-    "lead_r1": 15.868857152075991,
-    "lead_r2": 1.4690855188985077,
-    "lead_rl": 11.854133395626059,
-    "m1_r1": 20.637661820440783,
-    "m1_r2": 4.988277003494236,
-    "m1_rl": 17.007476211217426,
-    "m2_r1": 30.10833613631091,
-    "m2_r2": 9.902142941401035,
-    "m2_rl": 23.836967576042465,
-    "gen_len": {
-      "Lead-1 baseline": 21.104,
-      "Model 1: GRU + attention": 16.67,
-      "Model 2: t5-small (fine-tuned)": 18.168
-    },
-    "novel_bigrams": 83.09622618613267,
-    "median_compression": 13.928571428571429,
-    "hallucinations": 16,
-    "auto_flag": 17,
-    "trunc_share": 0.329,
-    "lost_share": 0.11229207688620178,
-    "rep_m1": 0.0,
-    "rep_m2": 0.0,
-    "src_len": 400,
-    "n_train": 20000,
-    "n_test": 1000,
-    "vocab": 30000,
-    "minutes_m1": 46.68441915512085,
-    "minutes_m2": 21.33444037834803,
-    "epochs_m1": 4,
-    "hardware": "Tesla T4",
-    "examples": [
-      {
-        "article": "Sarah Johnson was one of 21 women heading to Liverpool when their minibus was hit by a lorry on the M62. Her friend Bethany Jones, 18, was killed while Ms Johnson and several others were badly hurt. Minibus driver James Johnson was jailed for more ...",
-        "reference": "A woman who was seriously hurt in a fatal hen party motorway crash is now helping other major trauma victims rebuild their lives.",
-        "model1": "a woman has died in hospital after she was hit by a train",
-        "model2": "A woman who died after a minibus was hit by a lorry in Liverpool has said she was \"not here\"."
-      },
-      {
-        "article": "A total of 1,400 tickets have sold out for the opening weekend at Bramall Hall in Stockport, Greater Manchester after renovation work began in 2014. Stained glass windows and ceilings have been restored, while the public will be able to visit the dining room and ...",
-        "reference": "A Tudor manor house has reopened following a \u00a32.2m makeover.",
-        "model1": "hundreds of thousands of people have attended the funeral of a blaenau gwent",
-        "model2": "A new manor in Dunham Massey has been transformed into a \"jewel in the crown\" of the town's heritage."
-      },
-      {
-        "article": "Two-year-old Lane Thomas Graves had been playing in the sand near the resort's Seven Seas Lagoon when he was dragged underwater by the creature. His parents and older sister had been visiting the Grand Floridian resort in June 2016 from the state of Nebraska. The ...",
-        "reference": "Walt Disney World has unveiled a lighthouse memorial for a young boy who was killed by an alligator while on holiday at the Florida theme park.",
-        "model1": "the family of a man who died in a crash in county antrim has been described as the death of a cyclist",
-        "model2": "A lighthouse sculpture has been installed to help spread awareness of a Florida alligator boy who was killed in a sandcastle."
-      },
-      {
-        "article": "Michelle O'Neill hosted a departmental breakfast at the Balmoral Show on Thursday morning. In attendance was the Chinese consul general Madam Wang Shuying. Chinese inspectors visited Northern Ireland pork plants in April as part of a process to approve local pork for export. Ms O'Neill ...",
-        "reference": "The agriculture minister is to return to China next month as attempts to access markets there continue.",
-        "model1": "the republic of ireland s northern ireland property loans portfolio is to be held in northern ireland",
-        "model2": "Northern Ireland's food minister has been invited to attend the Balmoral Show in Northern Ireland."
-      },
-      {
-        "article": "Allsop, 25, made his Premier League debut in November 2015 and has spent time on loan at Coventry and Wycombe. Cooke, 20, won the European Championship with England Under-17s in 2014 and scored four goals while on loan at Crewe last season. League One Blackpool ...",
-        "reference": "Blackpool have signed Bournemouth goalkeeper Ryan Allsop and midfielder Callum Cooke from Middlesbrough on season-long loans.",
-        "model1": "league one side gillingham have signed benfica midfielder joao teixeira on a season long loan from premier league rivals barrow until the end of the season",
-        "model2": "Blackpool have signed Blackpool midfielder Allsop on a season-long loan deal."
-      }
-    ]
-  }
+  "examples": [
+   {
+    "article": "Sarah Johnson was one of 21 women heading to Liverpool when their minibus was hit by a lorry on the M62. Her friend Bethany Jones, 18, was killed while Ms Johnson and several others were badly hurt. Minibus driver James Johnson was jailed for more ...",
+    "reference": "A woman who was seriously hurt in a fatal hen party motorway crash is now helping other major trauma victims rebuild their lives.",
+    "model1": "a woman has died in hospital after she was hit by a train",
+    "model2": "A woman who was killed in a bus crash in Liverpool has said she was \"giddy\" for a hen party."
+   },
+   {
+    "article": "A total of 1,400 tickets have sold out for the opening weekend at Bramall Hall in Stockport, Greater Manchester after renovation work began in 2014. Stained glass windows and ceilings have been restored, while the public will be able to visit the dining room and ...",
+    "reference": "A Tudor manor house has reopened following a £2.2m makeover.",
+    "model1": "hundreds of thousands of people have attended the funeral of a blaenau gwent",
+    "model2": "A new manor in Dunham Massey has been transformed into a \"jewel in the crown\" of the town's history."
+   },
+   {
+    "article": "Two-year-old Lane Thomas Graves had been playing in the sand near the resort's Seven Seas Lagoon when he was dragged underwater by the creature. His parents and older sister had been visiting the Grand Floridian resort in June 2016 from the state of Nebraska. The ...",
+    "reference": "Walt Disney World has unveiled a lighthouse memorial for a young boy who was killed by an alligator while on holiday at the Florida theme park.",
+    "model1": "the family of a man who died in a crash in county antrim has been described as the death of a cyclist",
+    "model2": "Walt Disney World has installed a lighthouse to help spread awareness of the alligator's death."
+   },
+   {
+    "article": "Michelle O'Neill hosted a departmental breakfast at the Balmoral Show on Thursday morning. In attendance was the Chinese consul general Madam Wang Shuying. Chinese inspectors visited Northern Ireland pork plants in April as part of a process to approve local pork for export. Ms O'Neill ...",
+    "reference": "The agriculture minister is to return to China next month as attempts to access markets there continue.",
+    "model1": "the republic of ireland s northern ireland property loans portfolio is to be held in northern ireland",
+    "model2": "Northern Ireland's food minister has attended the second day of the Balmoral Show in the Republic of Ireland."
+   },
+   {
+    "article": "Allsop, 25, made his Premier League debut in November 2015 and has spent time on loan at Coventry and Wycombe. Cooke, 20, won the European Championship with England Under-17s in 2014 and scored four goals while on loan at Crewe last season. League One Blackpool ...",
+    "reference": "Blackpool have signed Bournemouth goalkeeper Ryan Allsop and midfielder Callum Cooke from Middlesbrough on season-long loans.",
+    "model1": "league one side gillingham have signed benfica midfielder joao teixeira on a season long loan from premier league rivals barrow until the end of the season",
+    "model2": "Blackpool have signed midfielder David Allsop on a season-long loan from Blackpool."
+   }
+  ]
+ }
 }

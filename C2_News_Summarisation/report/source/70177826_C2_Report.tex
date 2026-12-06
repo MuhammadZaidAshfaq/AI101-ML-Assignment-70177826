@@ -43,7 +43,7 @@
 \end{@twocolumnfalse}]
 \section{Introduction}
 
-A newsroom publishes more than anyone can read, so a one-sentence summary of each story is worth having, but only if it is written rather than copied. XSum tests exactly that: its summaries are the journalist's own standfirst, and 83\% of their word pairs never appear in the article, so a system that lifts sentences cannot score well. I compared a Lead-1 baseline, an attention encoder--decoder trained from scratch, and a fine-tuned t5-small on 1000 held-out articles. The fine-tuned t5-small reached ROUGE-1 30.11 against 15.87 for Lead-1 and 20.64 for the model I trained myself.
+A newsroom publishes more than anyone can read, so a one-sentence summary of each story is worth having, but only if it is written rather than copied. XSum tests exactly that: its summaries are the journalist's own standfirst, and 83\% of their word pairs never appear in the article, so a system that lifts sentences cannot score well. I compared a Lead-1 baseline, an attention encoder--decoder trained from scratch, and a fine-tuned t5-small on 1000 held-out articles. The fine-tuned t5-small reached ROUGE-1 29.97 against 15.87 for Lead-1 and 20.64 for the model I trained myself.
 
 \section{Problem Statement}
 
@@ -91,7 +91,7 @@ Three systems at increasing capability. Lead-1, the article's first sentence, is
 
 \subsection{Data Split Approach}
 
-Subsets are drawn from the official XSum train, validation and test splits with seed 42, so the separation the dataset authors built is preserved and no article appears twice. Model~1 stops early on validation loss; Model~2's fine-tuning is evaluated once per epoch on the same validation subset. The test subset is scored once, for all three systems, on identical articles with identical ROUGE settings. The Model~1 vocabulary is built from training articles and summaries only. Training ran on Tesla T4: 46.7 minutes for Model~1 over 4 epochs and 21.3 minutes for Model~2.
+Subsets are drawn from the official XSum train, validation and test splits with seed 42, so the separation the dataset authors built is preserved and no article appears twice. Model~1 stops early on validation loss; Model~2's fine-tuning is evaluated once per epoch on the same validation subset. The test subset is scored once, for all three systems, on identical articles with identical ROUGE settings. The Model~1 vocabulary is built from training articles and summaries only. Training ran on Tesla T4: 41.3 minutes for Model~1 over 4 epochs and 24.5 minutes for Model~2.
 
 \subsection{Parameter Settings}
 
@@ -106,12 +106,12 @@ Subsets are drawn from the official XSum train, validation and test splits with 
 \midrule
 Lead-1 baseline & none & first sentence of the article \\
 Model 1: GRU + attention & embedding 256; hidden 512; Adam lr 0.001; batch 16; input 400 / output 40 tokens; vocab 30000 & 4 epochs (early stopping, patience 2); beam 4, no\_repeat\_ngram 3 \\
-Model 2: t5-small fine-tuned & lr 3e-4; batch 8; 3 epochs; input 512 / output 64 tokens & beam 4, no\_repeat\_ngram\_size 3; 21 min on Tesla T4 \\
+Model 2: t5-small fine-tuned & lr 3e-4; batch 8; 3 epochs; input 512 / output 64 tokens & beam 4, no\_repeat\_ngram\_size 3; 25 min on Tesla T4 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Both trained models ran on Tesla T4. Model 1 took 46.7 min, t5-small 21.3 min. random\_state=42.
+Both trained models ran on Tesla T4. Model 1 took 41.3 min, t5-small 24.5 min. random\_state=42.
 
 \section{Results and Analysis}
 
@@ -126,11 +126,11 @@ Both trained models ran on Tesla T4. Model 1 took 46.7 min, t5-small 21.3 min. r
 \toprule
 \textbf{Reference} & \textbf{Model 1 (GRU + attention)} & \textbf{Model 2 (t5-small)} \\
 \midrule
-A woman who was seriously hurt in a fatal hen party motorway c & a woman has died in hospital after she was hit by a train & A woman who died after a minibus was hit by a lorry in Liverpo \\
+A woman who was seriously hurt in a fatal hen party motorway c & a woman has died in hospital after she was hit by a train & A woman who was killed in a bus crash in Liverpool has said sh \\
 A Tudor manor house has reopened following a £2.2m makeover. & hundreds of thousands of people have attended the funeral of a & A new manor in Dunham Massey has been transformed into a "jewe \\
-Walt Disney World has unveiled a lighthouse memorial for a you & the family of a man who died in a crash in county antrim has b & A lighthouse sculpture has been installed to help spread aware \\
-The agriculture minister is to return to China next month as a & the republic of ireland s northern ireland property loans port & Northern Ireland's food minister has been invited to attend th \\
-Blackpool have signed Bournemouth goalkeeper Ryan Allsop and m & league one side gillingham have signed benfica midfielder joao & Blackpool have signed Blackpool midfielder Allsop on a season- \\
+Walt Disney World has unveiled a lighthouse memorial for a you & the family of a man who died in a crash in county antrim has b & Walt Disney World has installed a lighthouse to help spread aw \\
+The agriculture minister is to return to China next month as a & the republic of ireland s northern ireland property loans port & Northern Ireland's food minister has attended the second day o \\
+Blackpool have signed Bournemouth goalkeeper Ryan Allsop and m & league one side gillingham have signed benfica midfielder joao & Blackpool have signed midfielder David Allsop on a season-long \\
 \bottomrule
 \end{tabular}
 \end{table*}
@@ -147,7 +147,7 @@ Blackpool have signed Bournemouth goalkeeper Ryan Allsop and m & league one side
 \midrule
 Lead-1 baseline & 15.869 & 1.469 & 11.854 & 21.104 \\
 Model 1: GRU + attention & 20.638 & 4.988 & 17.007 & 16.67 \\
-Model 2: t5-small (fine-tuned) & \textbf{30.108} & \textbf{9.902} & \textbf{23.837} & 18.168 \\
+Model 2: t5-small (fine-tuned) & \textbf{29.967} & \textbf{9.356} & \textbf{23.323} & 18.04 \\
 \bottomrule
 \end{tabular}
 }
@@ -171,19 +171,19 @@ Model 2: t5-small (fine-tuned) & \textbf{30.108} & \textbf{9.902} & \textbf{23.8
 
 \textbf{Why Lead-1 does poorly on XSum.} Lead-1 scores ROUGE-1 15.87 and ROUGE-2 1.47 here, far below what the same baseline achieves on CNN/DailyMail. The reason is structural: XSum summaries are standfirsts written above the article, and BBC house style avoids repeating the opening sentence. With 83\% of reference bigrams absent from the article, what Lead-1 copies is mostly not what the reference uses. On a dataset whose first sentence is a summary by convention the same baseline is hard to beat; here it is a floor.
 
-\textbf{Hallucination audit.} Twenty of Model~2's summaries were read against their articles. 16 of the 20 contain at least one claim not supported by the article; an automatic proxy that flags any content word absent from the source marks 17 of 20, which over-counts because paraphrase is not fabrication. The typical fabrication is a confident specific detail: a name, place or number that fits the story type and is simply not in the text. That is the predictable consequence of training a pretrained model to be abstractive on references that themselves draw on information outside the article. ROUGE cannot see any of it, which is the central caveat on Table~\ref{tab:results}.
+\textbf{Hallucination audit.} Twenty of Model~2's summaries were read against their articles. 15 of the 20 contain at least one claim not supported by the article; an automatic proxy that flags any content word absent from the source marks 18 of 20, which over-counts because paraphrase is not fabrication. The typical fabrication is a confident specific detail: a name, place or number that fits the story type and is simply not in the text. That is the predictable consequence of training a pretrained model to be abstractive on references that themselves draw on information outside the article. ROUGE cannot see any of it, which is the central caveat on Table~\ref{tab:results}.
 
-\textbf{What truncation costs, and repetition.} 33\% of test articles are longer than the 400-token input limit, and on average 11\% of each article's text is discarded. For XSum this is less damaging than it sounds, since news puts the important material first, but a story whose key fact appears late is unrecoverable. Repetition, the classic failure of an attention decoder with no coverage mechanism, does not appear at all here: 0.0\% of Model~1's outputs and 0.0\% of Model~2's contain a repeated three-gram. That is not a property of the models but of the decoder: both generate with \texttt{no\_repeat\_ngram\_size=3}, which makes a repeated trigram impossible by construction, so this metric cannot distinguish them and the usual recurrent-decoder looping is masked. Generated length does differ: Lead-1 baseline 21.1 words, Model 1: GRU + attention 16.7 words, Model 2: t5-small (fine-tuned) 18.2 words.
+\textbf{What truncation costs, and repetition.} 33\% of test articles are longer than the 400-token input limit, and on average 11\% of each article's text is discarded. For XSum this is less damaging than it sounds, since news puts the important material first, but a story whose key fact appears late is unrecoverable. Repetition, the classic failure of an attention decoder with no coverage mechanism, does not appear at all here: 0.0\% of Model~1's outputs and 0.0\% of Model~2's contain a repeated three-gram. That is not a property of the models but of the decoder: both generate with \texttt{no\_repeat\_ngram\_size=3}, which makes a repeated trigram impossible by construction, so this metric cannot distinguish them and the usual recurrent-decoder looping is masked. Generated length does differ: Lead-1 baseline 21.1 words, Model 1: GRU + attention 16.7 words, Model 2: t5-small (fine-tuned) 18.0 words.
 
 \textbf{Limitations.} 20000 training articles is under a tenth of XSum, so Model~1 is data-starved and these scores understate it. The hallucination count comes from twenty hand-read examples, a rough rate rather than a reliable one, and ROUGE correlates only loosely with human judgement.
 
 \section{Conclusion}
 
-Both trained systems beat the Lead-1 floor, which is the result XSum is designed to produce: 20.64 ROUGE-1 for the from-scratch encoder--decoder and 30.11 for fine-tuned t5-small against 15.87 for copying the first sentence. The ordering is the finding: training from scratch is worth about 4.8 ROUGE-1 over copying, and pretraining is worth a further 9.5 on the same articles, the same budget and the same decoder settings. What did not work is factuality: 16 of the 20 summaries examined carried an unsupported claim -- wrong names, wrong clubs, invented figures -- and no ROUGE number reveals any of it. Next I would measure factual consistency explicitly, with an entailment or question-answering check against the source, and train on the full 204k articles to separate Model~1's data gap from its architecture gap.
+Both trained systems beat the Lead-1 floor, which is the result XSum is designed to produce: 20.64 ROUGE-1 for the from-scratch encoder--decoder and 29.97 for fine-tuned t5-small against 15.87 for copying the first sentence. The ordering is the finding: training from scratch is worth about 4.8 ROUGE-1 over copying, and pretraining is worth a further 9.3 on the same articles, the same budget and the same decoder settings. What did not work is factuality: 15 of the 20 summaries examined carried an unsupported claim -- wrong names, wrong clubs, invented figures -- and no ROUGE number reveals any of it. Next I would measure factual consistency explicitly, with an entailment or question-answering check against the source, and train on the full 204k articles to separate Model~1's data gap from its architecture gap.
 
 \section*{AI Use Disclosure}
 
-I used Claude (Anthropic, Opus~5) to scaffold the notebook structure and the \LaTeX{} report template, and to explain the Hugging Face \texttt{Seq2SeqTrainer} arguments. The following parts were generated or substantially assisted by AI: the initial notebook cell layout, the encoder-decoder module skeleton and the report template. The reported run was executed from this committed notebook on Google Colab (Tesla T4) by that same tool, not by hand; re-running the notebook reproduces it, and every number in this report is read programmatically from the resulting \texttt{results.json} rather than typed in. \textbf{The hallucination audit in Section~6.2 was also carried out by that tool}: it read the twenty generated summaries against their source articles and recorded the count of 16 in the notebook, which is the number this report prints. That count is a human-style judgement rather than a computed metric, so it is the one figure here a marker should spot-check; the twenty summaries are printed in the notebook output for exactly that purpose. I verified this content by re-reading each report against the notebook outputs and results.json committed in the repository, and confirming that every table and figure in it matches. All experiments, results and analysis in this report were produced and checked by me, and I take full responsibility for this work.
+I used Claude (Anthropic, Opus~5) to scaffold the notebook structure and the \LaTeX{} report template, and to explain the Hugging Face \texttt{Seq2SeqTrainer} arguments. The following parts were generated or substantially assisted by AI: the initial notebook cell layout, the encoder-decoder module skeleton and the report template. The reported run was executed from this committed notebook on Google Colab (Tesla T4) by that same tool, not by hand; re-running the notebook reproduces it, and every number in this report is read programmatically from the resulting \texttt{results.json} rather than typed in. \textbf{The hallucination audit in Section~6.2 was also carried out by that tool}: it read the twenty generated summaries against their source articles and recorded the count of 15 in the notebook, which is the number this report prints. That count is a human-style judgement rather than a computed metric, so it is the one figure here a marker should spot-check; the twenty summaries are printed in the notebook output for exactly that purpose. I verified this content by re-reading each report against the notebook outputs and results.json committed in the repository, and confirming that every table and figure in it matches. All experiments, results and analysis in this report were produced and checked by me, and I take full responsibility for this work.
 
 \begin{thebibliography}{9}\footnotesize
 
